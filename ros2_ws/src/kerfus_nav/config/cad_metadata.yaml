@@ -1,0 +1,72 @@
+source_cad: /home/lemon/freecadprojects/kerfus/Kerfus_corpus.FCStd
+unit_scale_applied: 0.001
+chassis:
+  length_m: 0.3447
+  width_m: 0.28
+  height_m: 0.08
+  facets: 8580
+wheels:
+  radius_m: 0.022
+  width_m: 0.02
+  separation_m: 0.2993
+  axle_z_in_base_m: 0.0199
+lidar:
+  x_m: 0.0041
+  y_m: 0.0
+  z_m: 0.126
+nav2_footprint_half_extents_m:
+- 0.182
+- 0.17
+extra_parts:
+- slug: getriebe_motor_v1
+  label: Getriebe Motor v1
+  mesh: package://kerfus_nav/meshes/parts/getriebe_motor_v1.stl
+  facets: 8774
+  urdf_material: kerfus_metal
+  gazebo_material: Gazebo/Grey
+  bbox_m:
+  - -0.02
+  - 0.02
+  - 0.1072
+  - 0.1596
+  - -0.0001
+  - 0.1186
+- slug: getriebe_motor_v001
+  label: Getriebe Motor v001
+  mesh: package://kerfus_nav/meshes/parts/getriebe_motor_v001.stl
+  facets: 8774
+  urdf_material: kerfus_metal
+  gazebo_material: Gazebo/Grey
+  bbox_m:
+  - -0.02
+  - 0.02
+  - -0.1596
+  - -0.1072
+  - -0.0001
+  - 0.1186
+- slug: raspberry_pi_4_model_b
+  label: Raspberry Pi 4 Model B
+  mesh: package://kerfus_nav/meshes/parts/raspberry_pi_4_model_b.stl
+  facets: 57818
+  urdf_material: kerfus_pcb
+  gazebo_material: Gazebo/Green
+  bbox_m:
+  - -0.0425
+  - 0.0465
+  - -0.0304
+  - 0.028
+  - 0.0219
+  - 0.0418
+- slug: connector_plate
+  label: connector_plate
+  mesh: package://kerfus_nav/meshes/parts/connector_plate.stl
+  facets: 1388
+  urdf_material: kerfus_silver
+  gazebo_material: Gazebo/Grey
+  bbox_m:
+  - -0.0525
+  - 0.0525
+  - -0.038
+  - 0.038
+  - 0.08
+  - 0.085

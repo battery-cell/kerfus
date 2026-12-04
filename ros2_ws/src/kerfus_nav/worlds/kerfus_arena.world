@@ -1,0 +1,167 @@
+<?xml version="1.0"?>
+<sdf version="1.6">
+  <world name="kerfus_arena">
+    <!-- Inline directional sun light (avoids slow/dead Gazebo Classic online model DB lookups) -->
+    <light name="sun" type="directional">
+      <cast_shadows>true</cast_shadows>
+      <pose>0 0 10 0 0 0</pose>
+      <diffuse>0.85 0.85 0.85 1</diffuse>
+      <specular>0.2 0.2 0.2 1</specular>
+      <attenuation>
+        <range>1000</range>
+        <constant>0.9</constant>
+        <linear>0.01</linear>
+        <quadratic>0.001</quadratic>
+      </attenuation>
+      <direction>-0.5 0.1 -0.9</direction>
+    </light>
+
+    <!-- Inline ground plane (instant offline startup) -->
+    <model name="ground_plane">
+      <static>true</static>
+      <link name="link">
+        <collision name="collision">
+          <geometry>
+            <plane>
+              <normal>0 0 1</normal>
+              <size>100 100</size>
+            </plane>
+          </geometry>
+          <surface>
+            <friction>
+              <ode>
+                <mu>100</mu>
+                <mu2>50</mu2>
+              </ode>
+            </friction>
+          </surface>
+        </collision>
+        <visual name="visual">
+          <cast_shadows>false</cast_shadows>
+          <geometry>
+            <plane>
+              <normal>0 0 1</normal>
+              <size>100 100</size>
+            </plane>
+          </geometry>
+          <material>
+            <ambient>0.35 0.37 0.40 1</ambient>
+            <diffuse>0.45 0.47 0.50 1</diffuse>
+            <specular>0.05 0.05 0.05 1</specular>
+          </material>
+        </visual>
+      </link>
+    </model>
+
+    <physics type="ode">
+      <max_step_size>0.002</max_step_size>
+      <real_time_factor>1.0</real_time_factor>
+      <real_time_update_rate>500</real_time_update_rate>
+    </physics>
+
+    <!-- 10m x 8m indoor multi-room arena for SLAM mapping and Nav2 traversal -->
+    <model name="arena_walls">
+      <static>true</static>
+
+      <!-- Outer perimeter walls (X: -5..+5, Y: -4..+4, height 1.0m) -->
+      <link name="wall_north">
+        <pose>0 4.0 0.5 0 0 0</pose>
+        <collision name="c"><geometry><box><size>10.2 0.2 1.0</size></box></geometry></collision>
+        <visual name="v"><geometry><box><size>10.2 0.2 1.0</size></box></geometry>
+          <material><ambient>0.75 0.75 0.78 1</ambient><diffuse>0.75 0.75 0.78 1</diffuse></material>
+        </visual>
+      </link>
+
+      <link name="wall_south">
+        <pose>0 -4.0 0.5 0 0 0</pose>
+        <collision name="c"><geometry><box><size>10.2 0.2 1.0</size></box></geometry></collision>
+        <visual name="v"><geometry><box><size>10.2 0.2 1.0</size></box></geometry>
+          <material><ambient>0.75 0.75 0.78 1</ambient><diffuse>0.75 0.75 0.78 1</diffuse></material>
+        </visual>
+      </link>
+
+      <link name="wall_east">
+        <pose>5.0 0 0.5 0 0 0</pose>
+        <collision name="c"><geometry><box><size>0.2 8.0 1.0</size></box></geometry></collision>
+        <visual name="v"><geometry><box><size>0.2 8.0 1.0</size></box></geometry>
+          <material><ambient>0.75 0.75 0.78 1</ambient><diffuse>0.75 0.75 0.78 1</diffuse></material>
+        </visual>
+      </link>
+
+      <link name="wall_west">
+        <pose>-5.0 0 0.5 0 0 0</pose>
+        <collision name="c"><geometry><box><size>0.2 8.0 1.0</size></box></geometry></collision>
+        <visual name="v"><geometry><box><size>0.2 8.0 1.0</size></box></geometry>
+          <material><ambient>0.75 0.75 0.78 1</ambient><diffuse>0.75 0.75 0.78 1</diffuse></material>
+        </visual>
+      </link>
+
+      <!-- Interior dividing wall (vertical at X = 1.5, doorway at Y in [-0.8, +0.8]) -->
+      <link name="divider_east_north">
+        <pose>1.5 2.4 0.5 0 0 0</pose>
+        <collision name="c"><geometry><box><size>0.18 3.2 1.0</size></box></geometry></collision>
+        <visual name="v"><geometry><box><size>0.18 3.2 1.0</size></box></geometry>
+          <material><ambient>0.65 0.72 0.80 1</ambient><diffuse>0.65 0.72 0.80 1</diffuse></material>
+        </visual>
+      </link>
+
+      <link name="divider_east_south">
+        <pose>1.5 -2.4 0.5 0 0 0</pose>
+        <collision name="c"><geometry><box><size>0.18 3.2 1.0</size></box></geometry></collision>
+        <visual name="v"><geometry><box><size>0.18 3.2 1.0</size></box></geometry>
+          <material><ambient>0.65 0.72 0.80 1</ambient><diffuse>0.65 0.72 0.80 1</diffuse></material>
+        </visual>
+      </link>
+
+      <!-- Interior dividing wall (horizontal at Y = 1.2 in west wing, doorway at X in [-3.4, -1.8]) -->
+      <link name="divider_west_top_right">
+        <pose>-0.2 1.2 0.5 0 0 0</pose>
+        <collision name="c"><geometry><box><size>3.2 0.18 1.0</size></box></geometry></collision>
+        <visual name="v"><geometry><box><size>3.2 0.18 1.0</size></box></geometry>
+          <material><ambient>0.65 0.72 0.80 1</ambient><diffuse>0.65 0.72 0.80 1</diffuse></material>
+        </visual>
+      </link>
+
+      <link name="divider_west_top_left">
+        <pose>-4.2 1.2 0.5 0 0 0</pose>
+        <collision name="c"><geometry><box><size>1.6 0.18 1.0</size></box></geometry></collision>
+        <visual name="v"><geometry><box><size>1.6 0.18 1.0</size></box></geometry>
+          <material><ambient>0.65 0.72 0.80 1</ambient><diffuse>0.65 0.72 0.80 1</diffuse></material>
+        </visual>
+      </link>
+
+      <!-- Store aisle / furniture obstacles (asymmetric for crisp SLAM & AMCL) -->
+      <link name="aisle_shelf_1">
+        <pose>-2.2 -1.6 0.4 0 0 0</pose>
+        <collision name="c"><geometry><box><size>1.4 0.5 0.8</size></box></geometry></collision>
+        <visual name="v"><geometry><box><size>1.4 0.5 0.8</size></box></geometry>
+          <material><ambient>0.82 0.55 0.25 1</ambient><diffuse>0.82 0.55 0.25 1</diffuse></material>
+        </visual>
+      </link>
+
+      <link name="aisle_shelf_2">
+        <pose>3.3 1.8 0.4 0 0 0</pose>
+        <collision name="c"><geometry><box><size>0.6 1.6 0.8</size></box></geometry></collision>
+        <visual name="v"><geometry><box><size>0.6 1.6 0.8</size></box></geometry>
+          <material><ambient>0.82 0.55 0.25 1</ambient><diffuse>0.82 0.55 0.25 1</diffuse></material>
+        </visual>
+      </link>
+
+      <link name="pillar_1">
+        <pose>3.2 -2.0 0.5 0 0 0</pose>
+        <collision name="c"><geometry><cylinder><radius>0.30</radius><length>1.0</length></cylinder></geometry></collision>
+        <visual name="v"><geometry><cylinder><radius>0.30</radius><length>1.0</length></cylinder></geometry>
+          <material><ambient>0.25 0.55 0.75 1</ambient><diffuse>0.25 0.55 0.75 1</diffuse></material>
+        </visual>
+      </link>
+
+      <link name="pillar_2">
+        <pose>-1.0 2.7 0.5 0 0 0</pose>
+        <collision name="c"><geometry><cylinder><radius>0.25</radius><length>1.0</length></cylinder></geometry></collision>
+        <visual name="v"><geometry><cylinder><radius>0.25</radius><length>1.0</length></cylinder></geometry>
+          <material><ambient>0.25 0.55 0.75 1</ambient><diffuse>0.25 0.55 0.75 1</diffuse></material>
+        </visual>
+      </link>
+    </model>
+  </world>
+</sdf>

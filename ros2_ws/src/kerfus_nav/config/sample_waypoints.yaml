@@ -1,0 +1,19 @@
+# Example custom waypoints for traversal mode:
+#   ros2 launch kerfus_nav traverse.launch.py map:=/path/to/map.yaml waypoints_file:=/path/to/sample_waypoints.yaml
+# Leave waypoints_file empty to let Kerfus automatically generate a full coverage tour of the map!
+waypoints:
+  - x: 0.0
+    y: 0.0
+    yaw: 0.0
+  - x: 2.5
+    y: 0.0
+    yaw: 1.57
+  - x: 2.5
+    y: -1.5
+    yaw: 3.14
+  - x: -2.5
+    y: -2.5
+    yaw: 1.57
+  - x: -3.0
+    y: 2.5
+    yaw: 0.0
