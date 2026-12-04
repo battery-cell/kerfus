@@ -1,0 +1,1 @@
+/home/lemon/freecadprojects/kerfus/ros2_ws/build/kerfus_nav/launch/hardware.launch.py

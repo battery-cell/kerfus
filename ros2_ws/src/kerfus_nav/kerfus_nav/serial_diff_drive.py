@@ -6,6 +6,10 @@ motor controller MCU (ESP32/Arduino/Pico), reads wheel encoder angles (or falls
 back to open-loop integration if dry_run / no MCU is connected), and publishes
 /odom, odom->base_footprint TF, and /joint_states.
 
+Set publish_odom:=false and publish_tf:=false when using an external odometry
+source such as rf2o_laser_odometry so only motor commands and /joint_states
+are handled by this node.
+
 Serial protocol (115200 baud, newline-terminated ASCII):
   TX (Pi -> MCU):  V <left_rad_s> <right_rad_s>\n
   RX (MCU -> Pi):  E <left_rad> <right_rad>\n   (cumulative wheel angles in rad)
@@ -40,6 +44,8 @@ class SerialDiffDrive(Node):
         self.declare_parameter('odom_frame', 'odom')
         self.declare_parameter('base_frame', 'base_footprint')
         self.declare_parameter('dry_run', False)
+        self.declare_parameter('publish_odom', True)
+        self.declare_parameter('publish_tf', True)
 
         self.port = str(self.get_parameter('serial_port').value)
         self.baud = int(self.get_parameter('baud_rate').value)
@@ -50,6 +56,8 @@ class SerialDiffDrive(Node):
         self.odom_frame = str(self.get_parameter('odom_frame').value)
         self.base_frame = str(self.get_parameter('base_frame').value)
         self.dry_run = bool(self.get_parameter('dry_run').value)
+        self.publish_odom = bool(self.get_parameter('publish_odom').value)
+        self.publish_tf = bool(self.get_parameter('publish_tf').value)
 
         self.ser = None
         if not self.dry_run and serial is not None:
@@ -65,9 +73,9 @@ class SerialDiffDrive(Node):
                 'pyserial not installed (pip/apt install python3-serial); running open-loop fallback.'
             )
 
-        self.odom_pub = self.create_publisher(Odometry, 'odom', 20)
+        self.odom_pub = self.create_publisher(Odometry, 'odom', 20) if self.publish_odom else None
         self.joint_pub = self.create_publisher(JointState, 'joint_states', 20)
-        self.tf_broadcaster = TransformBroadcaster(self)
+        self.tf_broadcaster = TransformBroadcaster(self) if self.publish_tf else None
         self.cmd_sub = self.create_subscription(Twist, 'cmd_vel', self._cmd_cb, 10)
 
         self.target_v = 0.0
@@ -158,28 +166,30 @@ class SerialDiffDrive(Node):
         qw = math.cos(self.yaw / 2.0)
 
         # Broadcast odom -> base_footprint TF
-        tf_msg = TransformStamped()
-        tf_msg.header.stamp = stamp
-        tf_msg.header.frame_id = self.odom_frame
-        tf_msg.child_frame_id = self.base_frame
-        tf_msg.transform.translation.x = self.x
-        tf_msg.transform.translation.y = self.y
-        tf_msg.transform.rotation.z = qz
-        tf_msg.transform.rotation.w = qw
-        self.tf_broadcaster.sendTransform(tf_msg)
+        if self.tf_broadcaster is not None:
+            tf_msg = TransformStamped()
+            tf_msg.header.stamp = stamp
+            tf_msg.header.frame_id = self.odom_frame
+            tf_msg.child_frame_id = self.base_frame
+            tf_msg.transform.translation.x = self.x
+            tf_msg.transform.translation.y = self.y
+            tf_msg.transform.rotation.z = qz
+            tf_msg.transform.rotation.w = qw
+            self.tf_broadcaster.sendTransform(tf_msg)
 
         # Publish Odometry
-        odom = Odometry()
-        odom.header.stamp = stamp
-        odom.header.frame_id = self.odom_frame
-        odom.child_frame_id = self.base_frame
-        odom.pose.pose.position.x = self.x
-        odom.pose.pose.position.y = self.y
-        odom.pose.pose.orientation.z = qz
-        odom.pose.pose.orientation.w = qw
-        odom.twist.twist.linear.x = v_meas
-        odom.twist.twist.angular.z = w_meas
-        self.odom_pub.publish(odom)
+        if self.odom_pub is not None:
+            odom = Odometry()
+            odom.header.stamp = stamp
+            odom.header.frame_id = self.odom_frame
+            odom.child_frame_id = self.base_frame
+            odom.pose.pose.position.x = self.x
+            odom.pose.pose.position.y = self.y
+            odom.pose.pose.orientation.z = qz
+            odom.pose.pose.orientation.w = qw
+            odom.twist.twist.linear.x = v_meas
+            odom.twist.twist.angular.z = w_meas
+            self.odom_pub.publish(odom)
 
         # Publish JointStates
         js = JointState()

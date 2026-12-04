@@ -1,0 +1,12 @@
+Metadata-Version: 2.1
+Name: kerfus-nav
+Version: 0.1.0
+Summary: Autonomous mapping and traversal stack for Kerfus (ROS 2 Humble + Nav2 + Gazebo Classic 11 + RPi4)
+Home-page: UNKNOWN
+Maintainer: lemon
+Maintainer-email: lemon@kerfus.local
+License: MIT
+Platform: UNKNOWN
+
+UNKNOWN
+

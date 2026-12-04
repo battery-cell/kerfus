@@ -1,0 +1,57 @@
+[0.640s] Invoking command in '/home/lemon/freecadprojects/kerfus/ros2_ws/build/kerfus_nav': PYTHONPATH=/home/lemon/freecadprojects/kerfus/ros2_ws/build/kerfus_nav/prefix_override:/usr/lib/python3/dist-packages/colcon_core/task/python/colcon_distutils_commands:/home/lemon/freecadprojects/kerfus/ros2_ws/install/kerfus_nav/lib/python3.10/site-packages:${PYTHONPATH} /usr/bin/python3 -W ignore:setup.py install is deprecated -W ignore:easy_install command is deprecated setup.py develop --editable --build-directory /home/lemon/freecadprojects/kerfus/ros2_ws/build/kerfus_nav/build --no-deps symlink_data
+[0.845s] running develop
+[0.955s] running egg_info
+[0.955s] creating kerfus_nav.egg-info
+[0.955s] writing kerfus_nav.egg-info/PKG-INFO
+[0.956s] writing dependency_links to kerfus_nav.egg-info/dependency_links.txt
+[0.956s] writing entry points to kerfus_nav.egg-info/entry_points.txt
+[0.956s] writing requirements to kerfus_nav.egg-info/requires.txt
+[0.956s] writing top-level names to kerfus_nav.egg-info/top_level.txt
+[0.956s] writing manifest file 'kerfus_nav.egg-info/SOURCES.txt'
+[0.958s] reading manifest file 'kerfus_nav.egg-info/SOURCES.txt'
+[0.959s] writing manifest file 'kerfus_nav.egg-info/SOURCES.txt'
+[0.961s] running build_ext
+[0.961s] Creating /home/lemon/freecadprojects/kerfus/ros2_ws/install/kerfus_nav/lib/python3.10/site-packages/kerfus-nav.egg-link (link to .)
+[0.962s] Installing area_traverser script to /home/lemon/freecadprojects/kerfus/ros2_ws/install/kerfus_nav/lib/kerfus_nav
+[0.962s] Installing frontier_explorer script to /home/lemon/freecadprojects/kerfus/ros2_ws/install/kerfus_nav/lib/kerfus_nav
+[0.962s] Installing import_cad script to /home/lemon/freecadprojects/kerfus/ros2_ws/install/kerfus_nav/lib/kerfus_nav
+[0.963s] Installing map_editor script to /home/lemon/freecadprojects/kerfus/ros2_ws/install/kerfus_nav/lib/kerfus_nav
+[0.963s] Installing save_map script to /home/lemon/freecadprojects/kerfus/ros2_ws/install/kerfus_nav/lib/kerfus_nav
+[0.963s] Installing serial_diff_drive script to /home/lemon/freecadprojects/kerfus/ros2_ws/install/kerfus_nav/lib/kerfus_nav
+[0.963s] Installing voice_navigator script to /home/lemon/freecadprojects/kerfus/ros2_ws/install/kerfus_nav/lib/kerfus_nav
+[0.963s] 
+[0.963s] Installed /home/lemon/freecadprojects/kerfus/ros2_ws/build/kerfus_nav
+[0.963s] running symlink_data
+[0.963s] creating /home/lemon/freecadprojects/kerfus/ros2_ws/install/kerfus_nav/share/ament_index
+[0.963s] creating /home/lemon/freecadprojects/kerfus/ros2_ws/install/kerfus_nav/share/ament_index/resource_index
+[0.963s] creating /home/lemon/freecadprojects/kerfus/ros2_ws/install/kerfus_nav/share/ament_index/resource_index/packages
+[0.963s] symbolically linking /home/lemon/freecadprojects/kerfus/ros2_ws/build/kerfus_nav/resource/kerfus_nav -> /home/lemon/freecadprojects/kerfus/ros2_ws/install/kerfus_nav/share/ament_index/resource_index/packages
+[0.963s] symbolically linking /home/lemon/freecadprojects/kerfus/ros2_ws/build/kerfus_nav/package.xml -> /home/lemon/freecadprojects/kerfus/ros2_ws/install/kerfus_nav/share/kerfus_nav
+[0.963s] creating /home/lemon/freecadprojects/kerfus/ros2_ws/install/kerfus_nav/share/kerfus_nav/launch
+[0.963s] symbolically linking /home/lemon/freecadprojects/kerfus/ros2_ws/build/kerfus_nav/launch/hardware.launch.py -> /home/lemon/freecadprojects/kerfus/ros2_ws/install/kerfus_nav/share/kerfus_nav/launch
+[0.963s] symbolically linking /home/lemon/freecadprojects/kerfus/ros2_ws/build/kerfus_nav/launch/traverse.launch.py -> /home/lemon/freecadprojects/kerfus/ros2_ws/install/kerfus_nav/share/kerfus_nav/launch
+[0.963s] symbolically linking /home/lemon/freecadprojects/kerfus/ros2_ws/build/kerfus_nav/launch/sim.launch.py -> /home/lemon/freecadprojects/kerfus/ros2_ws/install/kerfus_nav/share/kerfus_nav/launch
+[0.963s] symbolically linking /home/lemon/freecadprojects/kerfus/ros2_ws/build/kerfus_nav/launch/mapping.launch.py -> /home/lemon/freecadprojects/kerfus/ros2_ws/install/kerfus_nav/share/kerfus_nav/launch
+[0.964s] creating /home/lemon/freecadprojects/kerfus/ros2_ws/install/kerfus_nav/share/kerfus_nav/urdf
+[0.964s] symbolically linking /home/lemon/freecadprojects/kerfus/ros2_ws/build/kerfus_nav/urdf/kerfus.urdf.xacro -> /home/lemon/freecadprojects/kerfus/ros2_ws/install/kerfus_nav/share/kerfus_nav/urdf
+[0.964s] symbolically linking /home/lemon/freecadprojects/kerfus/ros2_ws/build/kerfus_nav/urdf/cad_geometry.xacro -> /home/lemon/freecadprojects/kerfus/ros2_ws/install/kerfus_nav/share/kerfus_nav/urdf
+[0.964s] symbolically linking /home/lemon/freecadprojects/kerfus/ros2_ws/build/kerfus_nav/urdf/kerfus_gazebo.xacro -> /home/lemon/freecadprojects/kerfus/ros2_ws/install/kerfus_nav/share/kerfus_nav/urdf
+[0.964s] creating /home/lemon/freecadprojects/kerfus/ros2_ws/install/kerfus_nav/share/kerfus_nav/meshes
+[0.964s] symbolically linking /home/lemon/freecadprojects/kerfus/ros2_ws/build/kerfus_nav/meshes/lidar.stl -> /home/lemon/freecadprojects/kerfus/ros2_ws/install/kerfus_nav/share/kerfus_nav/meshes
+[0.964s] symbolically linking /home/lemon/freecadprojects/kerfus/ros2_ws/build/kerfus_nav/meshes/chassis.stl -> /home/lemon/freecadprojects/kerfus/ros2_ws/install/kerfus_nav/share/kerfus_nav/meshes
+[0.964s] symbolically linking /home/lemon/freecadprojects/kerfus/ros2_ws/build/kerfus_nav/meshes/wheel.stl -> /home/lemon/freecadprojects/kerfus/ros2_ws/install/kerfus_nav/share/kerfus_nav/meshes
+[0.964s] creating /home/lemon/freecadprojects/kerfus/ros2_ws/install/kerfus_nav/share/kerfus_nav/meshes/parts
+[0.964s] symbolically linking /home/lemon/freecadprojects/kerfus/ros2_ws/build/kerfus_nav/meshes/parts/connector_plate.stl -> /home/lemon/freecadprojects/kerfus/ros2_ws/install/kerfus_nav/share/kerfus_nav/meshes/parts
+[0.964s] symbolically linking /home/lemon/freecadprojects/kerfus/ros2_ws/build/kerfus_nav/meshes/parts/getriebe_motor_v1.stl -> /home/lemon/freecadprojects/kerfus/ros2_ws/install/kerfus_nav/share/kerfus_nav/meshes/parts
+[0.964s] symbolically linking /home/lemon/freecadprojects/kerfus/ros2_ws/build/kerfus_nav/meshes/parts/raspberry_pi_4_model_b.stl -> /home/lemon/freecadprojects/kerfus/ros2_ws/install/kerfus_nav/share/kerfus_nav/meshes/parts
+[0.964s] symbolically linking /home/lemon/freecadprojects/kerfus/ros2_ws/build/kerfus_nav/meshes/parts/getriebe_motor_v001.stl -> /home/lemon/freecadprojects/kerfus/ros2_ws/install/kerfus_nav/share/kerfus_nav/meshes/parts
+[0.964s] creating /home/lemon/freecadprojects/kerfus/ros2_ws/install/kerfus_nav/share/kerfus_nav/config
+[0.964s] symbolically linking /home/lemon/freecadprojects/kerfus/ros2_ws/build/kerfus_nav/config/cad_metadata.yaml -> /home/lemon/freecadprojects/kerfus/ros2_ws/install/kerfus_nav/share/kerfus_nav/config
+[0.964s] symbolically linking /home/lemon/freecadprojects/kerfus/ros2_ws/build/kerfus_nav/config/mapper_params_online_async.yaml -> /home/lemon/freecadprojects/kerfus/ros2_ws/install/kerfus_nav/share/kerfus_nav/config
+[0.965s] symbolically linking /home/lemon/freecadprojects/kerfus/ros2_ws/build/kerfus_nav/config/nav2_params.yaml -> /home/lemon/freecadprojects/kerfus/ros2_ws/install/kerfus_nav/share/kerfus_nav/config
+[0.965s] symbolically linking /home/lemon/freecadprojects/kerfus/ros2_ws/build/kerfus_nav/config/sample_waypoints.yaml -> /home/lemon/freecadprojects/kerfus/ros2_ws/install/kerfus_nav/share/kerfus_nav/config
+[0.965s] creating /home/lemon/freecadprojects/kerfus/ros2_ws/install/kerfus_nav/share/kerfus_nav/worlds
+[0.965s] symbolically linking /home/lemon/freecadprojects/kerfus/ros2_ws/build/kerfus_nav/worlds/kerfus_arena.world -> /home/lemon/freecadprojects/kerfus/ros2_ws/install/kerfus_nav/share/kerfus_nav/worlds
+[0.965s] creating /home/lemon/freecadprojects/kerfus/ros2_ws/install/kerfus_nav/share/kerfus_nav/rviz
+[0.965s] symbolically linking /home/lemon/freecadprojects/kerfus/ros2_ws/build/kerfus_nav/rviz/kerfus_nav.rviz -> /home/lemon/freecadprojects/kerfus/ros2_ws/install/kerfus_nav/share/kerfus_nav/rviz
+[0.997s] Invoked command in '/home/lemon/freecadprojects/kerfus/ros2_ws/build/kerfus_nav' returned '0': PYTHONPATH=/home/lemon/freecadprojects/kerfus/ros2_ws/build/kerfus_nav/prefix_override:/usr/lib/python3/dist-packages/colcon_core/task/python/colcon_distutils_commands:/home/lemon/freecadprojects/kerfus/ros2_ws/install/kerfus_nav/lib/python3.10/site-packages:${PYTHONPATH} /usr/bin/python3 -W ignore:setup.py install is deprecated -W ignore:easy_install command is deprecated setup.py develop --editable --build-directory /home/lemon/freecadprojects/kerfus/ros2_ws/build/kerfus_nav/build --no-deps symlink_data

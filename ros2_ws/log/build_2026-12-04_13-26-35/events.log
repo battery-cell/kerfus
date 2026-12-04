@@ -1,0 +1,547 @@
+[0.000000] (-) TimerEvent: {}
+[0.000371] (kerfus_nav) JobQueued: {'identifier': 'kerfus_nav', 'dependencies': OrderedDict()}
+[0.000398] (rf2o_laser_odometry) JobQueued: {'identifier': 'rf2o_laser_odometry', 'dependencies': OrderedDict()}
+[0.000414] (kerfus_nav) JobStarted: {'identifier': 'kerfus_nav'}
+[0.006284] (rf2o_laser_odometry) JobStarted: {'identifier': 'rf2o_laser_odometry'}
+[0.099795] (-) TimerEvent: {}
+[0.178915] (rf2o_laser_odometry) JobProgress: {'identifier': 'rf2o_laser_odometry', 'progress': 'cmake'}
+[0.179403] (rf2o_laser_odometry) Command: {'cmd': ['/usr/bin/cmake', '/home/lemon/freecadprojects/kerfus/ros2_ws/src/rf2o_laser_odometry', '-DAMENT_CMAKE_SYMLINK_INSTALL=1', '-DCMAKE_INSTALL_PREFIX=/home/lemon/freecadprojects/kerfus/ros2_ws/install/rf2o_laser_odometry'], 'cwd': '/home/lemon/freecadprojects/kerfus/ros2_ws/build/rf2o_laser_odometry', 'env': OrderedDict([('LESSOPEN', '| /usr/bin/lesspipe %s'), ('USER', 'lemon'), ('ANTIGRAVITY_SOURCE_METADATA', '{"tool":{"conversationId":"8453f635-2b8e-4157-801b-6517333d8966","stepIndex":127,"toolCall":{"id":"call_2916375560224794913","name":"run_command","argumentsJson":"{\\"BypassSandbox\\":true,\\"CommandLine\\":\\"bash -c \\\\\\"source /opt/ros/humble/setup.bash \\\\u0026\\\\u0026 cd /home/lemon/freecadprojects/kerfus/ros2_ws \\\\u0026\\\\u0026 colcon build --symlink-install\\\\\\"\\",\\"NotificationTimeoutSeconds\\":120,\\"WaitMsBeforeAsync\\":10000,\\"toolSummary\\":\\"Build ros2_ws packages with colcon\\"}"}},"conversationId":"8453f635-2b8e-4157-801b-6517333d8966","stepIndex":127,"rootConversationId":"8453f635-2b8e-4157-801b-6517333d8966","contentKind":"CONTENT_KIND_CONVERSATION"}'), ('LC_TIME', 'pl_PL.UTF-8'), ('GIT_EDITOR', 'false'), ('XDG_SESSION_TYPE', 'wayland'), ('ANTIGRAVITY_AGENTAPI_EXE', '/home/lemon/.local/bin/agy'), ('SHLVL', '1'), ('LD_LIBRARY_PATH', '/usr/lib/x86_64-linux-gnu/gazebo-11/plugins:/opt/ros/humble/opt/rviz_ogre_vendor/lib:/opt/ros/humble/lib/x86_64-linux-gnu:/opt/ros/humble/lib'), ('HOME', '/home/lemon'), ('OLDPWD', '/home/lemon/freecadprojects/kerfus/ros2_ws/src/kerfus_nav'), ('DESKTOP_SESSION', 'ubuntu'), ('NVM_BIN', '/home/lemon/.nvm/versions/node/v26.14.0/bin'), ('NVM_INC', '/home/lemon/.nvm/versions/node/v26.14.0/include/node'), ('ROS_PYTHON_VERSION', '3'), ('GNOME_SHELL_SESSION_MODE', 'ubuntu'), ('GTK_MODULES', 'gail:atk-bridge'), ('PAGER', 'cat'), ('LC_MONETARY', 'pl_PL.UTF-8'), ('SYSTEMD_EXEC_PID', '14175'), ('DBUS_SESSION_BUS_ADDRESS', 'unix:path=/run/user/1000/bus'), ('COLORTERM', 'truecolor'), ('ANTIGRAVITY_AGENT', '1'), ('NVM_DIR', '/home/lemon/.nvm'), ('IM_CONFIG_PHASE', '1'), ('WAYLAND_DISPLAY', 'wayland-0'), ('COLCON_PREFIX_PATH', '/home/lemon/freecadprojects/kerfus/ros2_ws/src/kerfus_nav/install'), ('ROS_DISTRO', 'humble'), ('LOGNAME', 'lemon'), ('_', '/usr/bin/colcon'), ('ROS_VERSION', '2'), ('XDG_SESSION_CLASS', 'user'), ('USERNAME', 'lemon'), ('TERM', 'dumb'), ('GNOME_DESKTOP_SESSION_ID', 'this-is-deprecated'), ('ROS_LOCALHOST_ONLY', '0'), ('ANTIGRAVITY_APP_DATA_DIR', '/home/lemon/.gemini/antigravity-cli'), ('ANTIGRAVITY_LS_VERSION', 'cli-1.5.24'), ('PATH', '/home/lemon/.gemini/antigravity-cli/bin:/opt/ros/humble/bin:/home/lemon/.nvm/versions/node/v26.14.0/bin:/home/lemon/.local/bin:/home/lemon/.local/bin:/home/lemon/.local/bin:/home/lemon/.local/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin:/usr/games:/usr/local/games:/snap/bin:/snap/bin'), ('SESSION_MANAGER', 'local/Nuclear-reactor:@/tmp/.ICE-unix/1678,unix/Nuclear-reactor:/tmp/.ICE-unix/1678'), ('XDG_MENU_PREFIX', 'gnome-'), ('LC_ADDRESS', 'pl_PL.UTF-8'), ('GNOME_TERMINAL_SCREEN', '/org/gnome/Terminal/screen/922c3adb_0fb5_4995_a185_edd345b1cc5b'), ('GNOME_SETUP_DISPLAY', ':1'), ('XDG_RUNTIME_DIR', '/run/user/1000'), ('DISPLAY', ':0'), ('LANG', 'en_US.UTF-8'), ('XDG_CURRENT_DESKTOP', 'ubuntu:GNOME'), ('ANTIGRAVITY_CONVERSATION_ID', '8453f635-2b8e-4157-801b-6517333d8966'), ('LC_TELEPHONE', 'pl_PL.UTF-8'), ('XMODIFIERS', '@im=ibus'), ('XDG_SESSION_DESKTOP', 'ubuntu'), ('XAUTHORITY', '/run/user/1000/.mutter-Xwaylandauth.MIG0Z3'), ('LS_COLORS', 'rs=0:di=01;34:ln=01;36:mh=00:pi=40;33:so=01;35:do=01;35:bd=40;33;01:cd=40;33;01:or=40;31;01:mi=00:su=37;41:sg=30;43:ca=30;41:tw=30;42:ow=34;42:st=37;44:ex=01;32:*.tar=01;31:*.tgz=01;31:*.arc=01;31:*.arj=01;31:*.taz=01;31:*.lha=01;31:*.lz4=01;31:*.lzh=01;31:*.lzma=01;31:*.tlz=01;31:*.txz=01;31:*.tzo=01;31:*.t7z=01;31:*.zip=01;31:*.z=01;31:*.dz=01;31:*.gz=01;31:*.lrz=01;31:*.lz=01;31:*.lzo=01;31:*.xz=01;31:*.zst=01;31:*.tzst=01;31:*.bz2=01;31:*.bz=01;31:*.tbz=01;31:*.tbz2=01;31:*.tz=01;31:*.deb=01;31:*.rpm=01;31:*.jar=01;31:*.war=01;31:*.ear=01;31:*.sar=01;31:*.rar=01;31:*.alz=01;31:*.ace=01;31:*.zoo=01;31:*.cpio=01;31:*.7z=01;31:*.rz=01;31:*.cab=01;31:*.wim=01;31:*.swm=01;31:*.dwm=01;31:*.esd=01;31:*.jpg=01;35:*.jpeg=01;35:*.mjpg=01;35:*.mjpeg=01;35:*.gif=01;35:*.bmp=01;35:*.pbm=01;35:*.pgm=01;35:*.ppm=01;35:*.tga=01;35:*.xbm=01;35:*.xpm=01;35:*.tif=01;35:*.tiff=01;35:*.png=01;35:*.svg=01;35:*.svgz=01;35:*.mng=01;35:*.pcx=01;35:*.mov=01;35:*.mpg=01;35:*.mpeg=01;35:*.m2v=01;35:*.mkv=01;35:*.webm=01;35:*.webp=01;35:*.ogm=01;35:*.mp4=01;35:*.m4v=01;35:*.mp4v=01;35:*.vob=01;35:*.qt=01;35:*.nuv=01;35:*.wmv=01;35:*.asf=01;35:*.rm=01;35:*.rmvb=01;35:*.flc=01;35:*.avi=01;35:*.fli=01;35:*.flv=01;35:*.gl=01;35:*.dl=01;35:*.xcf=01;35:*.xwd=01;35:*.yuv=01;35:*.cgm=01;35:*.emf=01;35:*.ogv=01;35:*.ogx=01;35:*.aac=00;36:*.au=00;36:*.flac=00;36:*.m4a=00;36:*.mid=00;36:*.midi=00;36:*.mka=00;36:*.mp3=00;36:*.mpc=00;36:*.ogg=00;36:*.ra=00;36:*.wav=00;36:*.oga=00;36:*.opus=00;36:*.spx=00;36:*.xspf=00;36:'), ('GNOME_TERMINAL_SERVICE', ':1.227'), ('SSH_AGENT_LAUNCHER', 'gnome-keyring'), ('SSH_AUTH_SOCK', '/run/user/1000/keyring/ssh'), ('AMENT_PREFIX_PATH', '/home/lemon/freecadprojects/kerfus/ros2_ws/src/kerfus_nav/install/kerfus_nav:/opt/ros/humble'), ('ANTIGRAVITY_PROJECT_ID', 'default-cli-project'), ('SHELL', '/bin/bash'), ('ANTIGRAVITY_LS_ADDRESS', 'localhost:43907'), ('LC_NAME', 'pl_PL.UTF-8'), ('QT_ACCESSIBILITY', '1'), ('GDMSESSION', 'ubuntu'), ('LESSCLOSE', '/usr/bin/lesspipe %s %s'), ('LC_MEASUREMENT', 'pl_PL.UTF-8'), ('LC_IDENTIFICATION', 'pl_PL.UTF-8'), ('GIT_PAGER', 'cat'), ('QT_IM_MODULE', 'ibus'), ('ANTIGRAVITY_TRAJECTORY_ID', 'bc4b5ecf-83cd-4f4f-bc02-49776c0bb8ad'), ('PWD', '/home/lemon/freecadprojects/kerfus/ros2_ws/build/rf2o_laser_odometry'), ('LC_ALL', 'en_US.UTF-8'), ('XDG_CONFIG_DIRS', '/etc/xdg/xdg-ubuntu:/etc/xdg'), ('NVM_CD_FLAGS', ''), ('XDG_DATA_DIRS', '/usr/share/ubuntu:/usr/local/share/:/usr/share/:/var/lib/snapd/desktop'), ('PYTHONPATH', '/home/lemon/freecadprojects/kerfus/ros2_ws/src/kerfus_nav/build/kerfus_nav:/home/lemon/freecadprojects/kerfus/ros2_ws/src/kerfus_nav/install/kerfus_nav/lib/python3.10/site-packages:/opt/ros/humble/lib/python3.10/site-packages:/opt/ros/humble/local/lib/python3.10/dist-packages'), ('LC_NUMERIC', 'pl_PL.UTF-8'), ('LC_PAPER', 'pl_PL.UTF-8'), ('COLCON', '1'), ('MANPATH', '/home/lemon/.nvm/versions/node/v26.14.0/share/man:'), ('VTE_VERSION', '6800'), ('ANTIGRAVITY_CSRF_TOKEN', '703778c2-1da0-400e-b550-7819f9b275f8'), ('CMAKE_PREFIX_PATH', '/home/lemon/freecadprojects/kerfus/ros2_ws/src/kerfus_nav/install/kerfus_nav:/opt/ros/humble')]), 'shell': False}
+[0.199895] (-) TimerEvent: {}
+[0.272132] (rf2o_laser_odometry) StdoutLine: {'line': b'-- The C compiler identification is GNU 11.4.0\n'}
+[0.299992] (-) TimerEvent: {}
+[0.345222] (rf2o_laser_odometry) StdoutLine: {'line': b'-- The CXX compiler identification is GNU 11.4.0\n'}
+[0.354212] (rf2o_laser_odometry) StdoutLine: {'line': b'-- Detecting C compiler ABI info\n'}
+[0.400102] (-) TimerEvent: {}
+[0.412271] (rf2o_laser_odometry) StdoutLine: {'line': b'-- Detecting C compiler ABI info - done\n'}
+[0.416227] (rf2o_laser_odometry) StdoutLine: {'line': b'-- Check for working C compiler: /usr/bin/cc - skipped\n'}
+[0.416581] (rf2o_laser_odometry) StdoutLine: {'line': b'-- Detecting C compile features\n'}
+[0.417236] (rf2o_laser_odometry) StdoutLine: {'line': b'-- Detecting C compile features - done\n'}
+[0.420294] (rf2o_laser_odometry) StdoutLine: {'line': b'-- Detecting CXX compiler ABI info\n'}
+[0.481717] (rf2o_laser_odometry) StdoutLine: {'line': b'-- Detecting CXX compiler ABI info - done\n'}
+[0.491878] (rf2o_laser_odometry) StdoutLine: {'line': b'-- Check for working CXX compiler: /usr/bin/c++ - skipped\n'}
+[0.492123] (rf2o_laser_odometry) StdoutLine: {'line': b'-- Detecting CXX compile features\n'}
+[0.492715] (rf2o_laser_odometry) StdoutLine: {'line': b'-- Detecting CXX compile features - done\n'}
+[0.496704] (rf2o_laser_odometry) StdoutLine: {'line': b'-- Found ament_cmake: 1.3.15 (/opt/ros/humble/share/ament_cmake/cmake)\n'}
+[0.500186] (-) TimerEvent: {}
+[0.600433] (-) TimerEvent: {}
+[0.610872] (rf2o_laser_odometry) StdoutLine: {'line': b'-- Found Python3: /usr/bin/python3 (found version "3.10.12") found components: Interpreter \n'}
+[0.639017] (kerfus_nav) Command: {'cmd': ['/usr/bin/python3', '-W', 'ignore:setup.py install is deprecated', '-W', 'ignore:easy_install command is deprecated', 'setup.py', 'develop', '--editable', '--build-directory', '/home/lemon/freecadprojects/kerfus/ros2_ws/build/kerfus_nav/build', '--no-deps', 'symlink_data'], 'cwd': '/home/lemon/freecadprojects/kerfus/ros2_ws/build/kerfus_nav', 'env': OrderedDict([('LESSOPEN', '| /usr/bin/lesspipe %s'), ('USER', 'lemon'), ('ANTIGRAVITY_SOURCE_METADATA', '{"tool":{"conversationId":"8453f635-2b8e-4157-801b-6517333d8966","stepIndex":127,"toolCall":{"id":"call_2916375560224794913","name":"run_command","argumentsJson":"{\\"BypassSandbox\\":true,\\"CommandLine\\":\\"bash -c \\\\\\"source /opt/ros/humble/setup.bash \\\\u0026\\\\u0026 cd /home/lemon/freecadprojects/kerfus/ros2_ws \\\\u0026\\\\u0026 colcon build --symlink-install\\\\\\"\\",\\"NotificationTimeoutSeconds\\":120,\\"WaitMsBeforeAsync\\":10000,\\"toolSummary\\":\\"Build ros2_ws packages with colcon\\"}"}},"conversationId":"8453f635-2b8e-4157-801b-6517333d8966","stepIndex":127,"rootConversationId":"8453f635-2b8e-4157-801b-6517333d8966","contentKind":"CONTENT_KIND_CONVERSATION"}'), ('LC_TIME', 'pl_PL.UTF-8'), ('GIT_EDITOR', 'false'), ('XDG_SESSION_TYPE', 'wayland'), ('ANTIGRAVITY_AGENTAPI_EXE', '/home/lemon/.local/bin/agy'), ('SHLVL', '1'), ('LD_LIBRARY_PATH', '/usr/lib/x86_64-linux-gnu/gazebo-11/plugins:/opt/ros/humble/opt/rviz_ogre_vendor/lib:/opt/ros/humble/lib/x86_64-linux-gnu:/opt/ros/humble/lib'), ('HOME', '/home/lemon'), ('OLDPWD', '/home/lemon/freecadprojects/kerfus/ros2_ws/src/kerfus_nav'), ('DESKTOP_SESSION', 'ubuntu'), ('NVM_BIN', '/home/lemon/.nvm/versions/node/v26.14.0/bin'), ('NVM_INC', '/home/lemon/.nvm/versions/node/v26.14.0/include/node'), ('ROS_PYTHON_VERSION', '3'), ('GNOME_SHELL_SESSION_MODE', 'ubuntu'), ('GTK_MODULES', 'gail:atk-bridge'), ('PAGER', 'cat'), ('LC_MONETARY', 'pl_PL.UTF-8'), ('SYSTEMD_EXEC_PID', '14175'), ('DBUS_SESSION_BUS_ADDRESS', 'unix:path=/run/user/1000/bus'), ('COLORTERM', 'truecolor'), ('ANTIGRAVITY_AGENT', '1'), ('NVM_DIR', '/home/lemon/.nvm'), ('IM_CONFIG_PHASE', '1'), ('WAYLAND_DISPLAY', 'wayland-0'), ('COLCON_PREFIX_PATH', '/home/lemon/freecadprojects/kerfus/ros2_ws/src/kerfus_nav/install'), ('ROS_DISTRO', 'humble'), ('LOGNAME', 'lemon'), ('_', '/usr/bin/colcon'), ('ROS_VERSION', '2'), ('XDG_SESSION_CLASS', 'user'), ('USERNAME', 'lemon'), ('TERM', 'dumb'), ('GNOME_DESKTOP_SESSION_ID', 'this-is-deprecated'), ('ROS_LOCALHOST_ONLY', '0'), ('ANTIGRAVITY_APP_DATA_DIR', '/home/lemon/.gemini/antigravity-cli'), ('ANTIGRAVITY_LS_VERSION', 'cli-1.5.24'), ('PATH', '/home/lemon/.gemini/antigravity-cli/bin:/opt/ros/humble/bin:/home/lemon/.nvm/versions/node/v26.14.0/bin:/home/lemon/.local/bin:/home/lemon/.local/bin:/home/lemon/.local/bin:/home/lemon/.local/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin:/usr/games:/usr/local/games:/snap/bin:/snap/bin'), ('SESSION_MANAGER', 'local/Nuclear-reactor:@/tmp/.ICE-unix/1678,unix/Nuclear-reactor:/tmp/.ICE-unix/1678'), ('XDG_MENU_PREFIX', 'gnome-'), ('LC_ADDRESS', 'pl_PL.UTF-8'), ('GNOME_TERMINAL_SCREEN', '/org/gnome/Terminal/screen/922c3adb_0fb5_4995_a185_edd345b1cc5b'), ('GNOME_SETUP_DISPLAY', ':1'), ('XDG_RUNTIME_DIR', '/run/user/1000'), ('DISPLAY', ':0'), ('LANG', 'en_US.UTF-8'), ('XDG_CURRENT_DESKTOP', 'ubuntu:GNOME'), ('ANTIGRAVITY_CONVERSATION_ID', '8453f635-2b8e-4157-801b-6517333d8966'), ('LC_TELEPHONE', 'pl_PL.UTF-8'), ('XMODIFIERS', '@im=ibus'), ('XDG_SESSION_DESKTOP', 'ubuntu'), ('XAUTHORITY', '/run/user/1000/.mutter-Xwaylandauth.MIG0Z3'), ('LS_COLORS', 'rs=0:di=01;34:ln=01;36:mh=00:pi=40;33:so=01;35:do=01;35:bd=40;33;01:cd=40;33;01:or=40;31;01:mi=00:su=37;41:sg=30;43:ca=30;41:tw=30;42:ow=34;42:st=37;44:ex=01;32:*.tar=01;31:*.tgz=01;31:*.arc=01;31:*.arj=01;31:*.taz=01;31:*.lha=01;31:*.lz4=01;31:*.lzh=01;31:*.lzma=01;31:*.tlz=01;31:*.txz=01;31:*.tzo=01;31:*.t7z=01;31:*.zip=01;31:*.z=01;31:*.dz=01;31:*.gz=01;31:*.lrz=01;31:*.lz=01;31:*.lzo=01;31:*.xz=01;31:*.zst=01;31:*.tzst=01;31:*.bz2=01;31:*.bz=01;31:*.tbz=01;31:*.tbz2=01;31:*.tz=01;31:*.deb=01;31:*.rpm=01;31:*.jar=01;31:*.war=01;31:*.ear=01;31:*.sar=01;31:*.rar=01;31:*.alz=01;31:*.ace=01;31:*.zoo=01;31:*.cpio=01;31:*.7z=01;31:*.rz=01;31:*.cab=01;31:*.wim=01;31:*.swm=01;31:*.dwm=01;31:*.esd=01;31:*.jpg=01;35:*.jpeg=01;35:*.mjpg=01;35:*.mjpeg=01;35:*.gif=01;35:*.bmp=01;35:*.pbm=01;35:*.pgm=01;35:*.ppm=01;35:*.tga=01;35:*.xbm=01;35:*.xpm=01;35:*.tif=01;35:*.tiff=01;35:*.png=01;35:*.svg=01;35:*.svgz=01;35:*.mng=01;35:*.pcx=01;35:*.mov=01;35:*.mpg=01;35:*.mpeg=01;35:*.m2v=01;35:*.mkv=01;35:*.webm=01;35:*.webp=01;35:*.ogm=01;35:*.mp4=01;35:*.m4v=01;35:*.mp4v=01;35:*.vob=01;35:*.qt=01;35:*.nuv=01;35:*.wmv=01;35:*.asf=01;35:*.rm=01;35:*.rmvb=01;35:*.flc=01;35:*.avi=01;35:*.fli=01;35:*.flv=01;35:*.gl=01;35:*.dl=01;35:*.xcf=01;35:*.xwd=01;35:*.yuv=01;35:*.cgm=01;35:*.emf=01;35:*.ogv=01;35:*.ogx=01;35:*.aac=00;36:*.au=00;36:*.flac=00;36:*.m4a=00;36:*.mid=00;36:*.midi=00;36:*.mka=00;36:*.mp3=00;36:*.mpc=00;36:*.ogg=00;36:*.ra=00;36:*.wav=00;36:*.oga=00;36:*.opus=00;36:*.spx=00;36:*.xspf=00;36:'), ('GNOME_TERMINAL_SERVICE', ':1.227'), ('SSH_AGENT_LAUNCHER', 'gnome-keyring'), ('SSH_AUTH_SOCK', '/run/user/1000/keyring/ssh'), ('AMENT_PREFIX_PATH', '/home/lemon/freecadprojects/kerfus/ros2_ws/src/kerfus_nav/install/kerfus_nav:/opt/ros/humble'), ('ANTIGRAVITY_PROJECT_ID', 'default-cli-project'), ('SHELL', '/bin/bash'), ('ANTIGRAVITY_LS_ADDRESS', 'localhost:43907'), ('LC_NAME', 'pl_PL.UTF-8'), ('QT_ACCESSIBILITY', '1'), ('GDMSESSION', 'ubuntu'), ('LESSCLOSE', '/usr/bin/lesspipe %s %s'), ('LC_MEASUREMENT', 'pl_PL.UTF-8'), ('LC_IDENTIFICATION', 'pl_PL.UTF-8'), ('GIT_PAGER', 'cat'), ('QT_IM_MODULE', 'ibus'), ('ANTIGRAVITY_TRAJECTORY_ID', 'bc4b5ecf-83cd-4f4f-bc02-49776c0bb8ad'), ('PWD', '/home/lemon/freecadprojects/kerfus/ros2_ws/build/kerfus_nav'), ('LC_ALL', 'en_US.UTF-8'), ('XDG_CONFIG_DIRS', '/etc/xdg/xdg-ubuntu:/etc/xdg'), ('NVM_CD_FLAGS', ''), ('XDG_DATA_DIRS', '/usr/share/ubuntu:/usr/local/share/:/usr/share/:/var/lib/snapd/desktop'), ('PYTHONPATH', '/home/lemon/freecadprojects/kerfus/ros2_ws/build/kerfus_nav/prefix_override:/usr/lib/python3/dist-packages/colcon_core/task/python/colcon_distutils_commands:/home/lemon/freecadprojects/kerfus/ros2_ws/install/kerfus_nav/lib/python3.10/site-packages:/home/lemon/freecadprojects/kerfus/ros2_ws/src/kerfus_nav/build/kerfus_nav:/home/lemon/freecadprojects/kerfus/ros2_ws/src/kerfus_nav/install/kerfus_nav/lib/python3.10/site-packages:/opt/ros/humble/lib/python3.10/site-packages:/opt/ros/humble/local/lib/python3.10/dist-packages'), ('LC_NUMERIC', 'pl_PL.UTF-8'), ('LC_PAPER', 'pl_PL.UTF-8'), ('COLCON', '1'), ('MANPATH', '/home/lemon/.nvm/versions/node/v26.14.0/share/man:'), ('VTE_VERSION', '6800'), ('ANTIGRAVITY_CSRF_TOKEN', '703778c2-1da0-400e-b550-7819f9b275f8')]), 'shell': False}
+[0.668882] (rf2o_laser_odometry) StdoutLine: {'line': b'-- Override CMake install command with custom implementation using symlinks instead of copying resources\n'}
+[0.700527] (-) TimerEvent: {}
+[0.707143] (rf2o_laser_odometry) StdoutLine: {'line': b'-- Found rclcpp: 16.0.23 (/opt/ros/humble/share/rclcpp/cmake)\n'}
+[0.753103] (rf2o_laser_odometry) StdoutLine: {'line': b'-- Found rosidl_generator_c: 3.1.10 (/opt/ros/humble/share/rosidl_generator_c/cmake)\n'}
+[0.759298] (rf2o_laser_odometry) StdoutLine: {'line': b'-- Found rosidl_adapter: 3.1.10 (/opt/ros/humble/share/rosidl_adapter/cmake)\n'}
+[0.769540] (rf2o_laser_odometry) StdoutLine: {'line': b'-- Found rosidl_generator_cpp: 3.1.10 (/opt/ros/humble/share/rosidl_generator_cpp/cmake)\n'}
+[0.790539] (rf2o_laser_odometry) StdoutLine: {'line': b'-- Using all available rosidl_typesupport_c: rosidl_typesupport_fastrtps_c;rosidl_typesupport_introspection_c\n'}
+[0.800620] (-) TimerEvent: {}
+[0.811506] (rf2o_laser_odometry) StdoutLine: {'line': b'-- Using all available rosidl_typesupport_cpp: rosidl_typesupport_fastrtps_cpp;rosidl_typesupport_introspection_cpp\n'}
+[0.845666] (kerfus_nav) StdoutLine: {'line': b'running develop\n'}
+[0.876843] (rf2o_laser_odometry) StdoutLine: {'line': b'-- Found rmw_implementation_cmake: 6.1.4 (/opt/ros/humble/share/rmw_implementation_cmake/cmake)\n'}
+[0.880151] (rf2o_laser_odometry) StdoutLine: {'line': b'-- Found rmw_fastrtps_cpp: 6.2.11 (/opt/ros/humble/share/rmw_fastrtps_cpp/cmake)\n'}
+[0.900719] (-) TimerEvent: {}
+[0.953434] (rf2o_laser_odometry) StdoutLine: {'line': b'-- Found OpenSSL: /usr/lib/x86_64-linux-gnu/libcrypto.so (found version "3.0.2")  \n'}
+[0.955507] (kerfus_nav) StdoutLine: {'line': b'running egg_info\n'}
+[0.955613] (kerfus_nav) StdoutLine: {'line': b'creating kerfus_nav.egg-info\n'}
+[0.955802] (kerfus_nav) StdoutLine: {'line': b'writing kerfus_nav.egg-info/PKG-INFO\n'}
+[0.956020] (kerfus_nav) StdoutLine: {'line': b'writing dependency_links to kerfus_nav.egg-info/dependency_links.txt\n'}
+[0.956184] (kerfus_nav) StdoutLine: {'line': b'writing entry points to kerfus_nav.egg-info/entry_points.txt\n'}
+[0.956267] (kerfus_nav) StdoutLine: {'line': b'writing requirements to kerfus_nav.egg-info/requires.txt\n'}
+[0.956320] (kerfus_nav) StdoutLine: {'line': b'writing top-level names to kerfus_nav.egg-info/top_level.txt\n'}
+[0.956543] (kerfus_nav) StdoutLine: {'line': b"writing manifest file 'kerfus_nav.egg-info/SOURCES.txt'\n"}
+[0.958643] (kerfus_nav) StdoutLine: {'line': b"reading manifest file 'kerfus_nav.egg-info/SOURCES.txt'\n"}
+[0.959526] (kerfus_nav) StdoutLine: {'line': b"writing manifest file 'kerfus_nav.egg-info/SOURCES.txt'\n"}
+[0.961159] (kerfus_nav) StdoutLine: {'line': b'running build_ext\n'}
+[0.961442] (kerfus_nav) StdoutLine: {'line': b'Creating /home/lemon/freecadprojects/kerfus/ros2_ws/install/kerfus_nav/lib/python3.10/site-packages/kerfus-nav.egg-link (link to .)\n'}
+[0.962335] (kerfus_nav) StdoutLine: {'line': b'Installing area_traverser script to /home/lemon/freecadprojects/kerfus/ros2_ws/install/kerfus_nav/lib/kerfus_nav\n'}
+[0.962500] (kerfus_nav) StdoutLine: {'line': b'Installing frontier_explorer script to /home/lemon/freecadprojects/kerfus/ros2_ws/install/kerfus_nav/lib/kerfus_nav\n'}
+[0.962605] (kerfus_nav) StdoutLine: {'line': b'Installing import_cad script to /home/lemon/freecadprojects/kerfus/ros2_ws/install/kerfus_nav/lib/kerfus_nav\n'}
+[0.962908] (kerfus_nav) StdoutLine: {'line': b'Installing map_editor script to /home/lemon/freecadprojects/kerfus/ros2_ws/install/kerfus_nav/lib/kerfus_nav\n'}
+[0.962963] (kerfus_nav) StdoutLine: {'line': b'Installing save_map script to /home/lemon/freecadprojects/kerfus/ros2_ws/install/kerfus_nav/lib/kerfus_nav\n'}
+[0.962999] (kerfus_nav) StdoutLine: {'line': b'Installing serial_diff_drive script to /home/lemon/freecadprojects/kerfus/ros2_ws/install/kerfus_nav/lib/kerfus_nav\n'}
+[0.963035] (kerfus_nav) StdoutLine: {'line': b'Installing voice_navigator script to /home/lemon/freecadprojects/kerfus/ros2_ws/install/kerfus_nav/lib/kerfus_nav\n'}
+[0.963109] (kerfus_nav) StdoutLine: {'line': b'\n'}
+[0.963162] (kerfus_nav) StdoutLine: {'line': b'Installed /home/lemon/freecadprojects/kerfus/ros2_ws/build/kerfus_nav\n'}
+[0.963223] (kerfus_nav) StdoutLine: {'line': b'running symlink_data\n'}
+[0.963301] (kerfus_nav) StdoutLine: {'line': b'creating /home/lemon/freecadprojects/kerfus/ros2_ws/install/kerfus_nav/share/ament_index\n'}
+[0.963353] (kerfus_nav) StdoutLine: {'line': b'creating /home/lemon/freecadprojects/kerfus/ros2_ws/install/kerfus_nav/share/ament_index/resource_index\n'}
+[0.963418] (kerfus_nav) StdoutLine: {'line': b'creating /home/lemon/freecadprojects/kerfus/ros2_ws/install/kerfus_nav/share/ament_index/resource_index/packages\n'}
+[0.963480] (kerfus_nav) StdoutLine: {'line': b'symbolically linking /home/lemon/freecadprojects/kerfus/ros2_ws/build/kerfus_nav/resource/kerfus_nav -> /home/lemon/freecadprojects/kerfus/ros2_ws/install/kerfus_nav/share/ament_index/resource_index/packages\n'}
+[0.963549] (kerfus_nav) StdoutLine: {'line': b'symbolically linking /home/lemon/freecadprojects/kerfus/ros2_ws/build/kerfus_nav/package.xml -> /home/lemon/freecadprojects/kerfus/ros2_ws/install/kerfus_nav/share/kerfus_nav\n'}
+[0.963627] (kerfus_nav) StdoutLine: {'line': b'creating /home/lemon/freecadprojects/kerfus/ros2_ws/install/kerfus_nav/share/kerfus_nav/launch\n'}
+[0.963710] (kerfus_nav) StdoutLine: {'line': b'symbolically linking /home/lemon/freecadprojects/kerfus/ros2_ws/build/kerfus_nav/launch/hardware.launch.py -> /home/lemon/freecadprojects/kerfus/ros2_ws/install/kerfus_nav/share/kerfus_nav/launch\n'}
+[0.963758] (kerfus_nav) StdoutLine: {'line': b'symbolically linking /home/lemon/freecadprojects/kerfus/ros2_ws/build/kerfus_nav/launch/traverse.launch.py -> /home/lemon/freecadprojects/kerfus/ros2_ws/install/kerfus_nav/share/kerfus_nav/launch\n'}
+[0.963809] (kerfus_nav) StdoutLine: {'line': b'symbolically linking /home/lemon/freecadprojects/kerfus/ros2_ws/build/kerfus_nav/launch/sim.launch.py -> /home/lemon/freecadprojects/kerfus/ros2_ws/install/kerfus_nav/share/kerfus_nav/launch\n'}
+[0.963875] (kerfus_nav) StdoutLine: {'line': b'symbolically linking /home/lemon/freecadprojects/kerfus/ros2_ws/build/kerfus_nav/launch/mapping.launch.py -> /home/lemon/freecadprojects/kerfus/ros2_ws/install/kerfus_nav/share/kerfus_nav/launch\n'}
+[0.963960] (kerfus_nav) StdoutLine: {'line': b'creating /home/lemon/freecadprojects/kerfus/ros2_ws/install/kerfus_nav/share/kerfus_nav/urdf\n'}
+[0.964025] (kerfus_nav) StdoutLine: {'line': b'symbolically linking /home/lemon/freecadprojects/kerfus/ros2_ws/build/kerfus_nav/urdf/kerfus.urdf.xacro -> /home/lemon/freecadprojects/kerfus/ros2_ws/install/kerfus_nav/share/kerfus_nav/urdf\n'}
+[0.964075] (kerfus_nav) StdoutLine: {'line': b'symbolically linking /home/lemon/freecadprojects/kerfus/ros2_ws/build/kerfus_nav/urdf/cad_geometry.xacro -> /home/lemon/freecadprojects/kerfus/ros2_ws/install/kerfus_nav/share/kerfus_nav/urdf\n'}
+[0.964126] (kerfus_nav) StdoutLine: {'line': b'symbolically linking /home/lemon/freecadprojects/kerfus/ros2_ws/build/kerfus_nav/urdf/kerfus_gazebo.xacro -> /home/lemon/freecadprojects/kerfus/ros2_ws/install/kerfus_nav/share/kerfus_nav/urdf\n'}
+[0.964191] (kerfus_nav) StdoutLine: {'line': b'creating /home/lemon/freecadprojects/kerfus/ros2_ws/install/kerfus_nav/share/kerfus_nav/meshes\n'}
+[0.964271] (kerfus_nav) StdoutLine: {'line': b'symbolically linking /home/lemon/freecadprojects/kerfus/ros2_ws/build/kerfus_nav/meshes/lidar.stl -> /home/lemon/freecadprojects/kerfus/ros2_ws/install/kerfus_nav/share/kerfus_nav/meshes\n'}
+[0.964316] (kerfus_nav) StdoutLine: {'line': b'symbolically linking /home/lemon/freecadprojects/kerfus/ros2_ws/build/kerfus_nav/meshes/chassis.stl -> /home/lemon/freecadprojects/kerfus/ros2_ws/install/kerfus_nav/share/kerfus_nav/meshes\n'}
+[0.964362] (kerfus_nav) StdoutLine: {'line': b'symbolically linking /home/lemon/freecadprojects/kerfus/ros2_ws/build/kerfus_nav/meshes/wheel.stl -> /home/lemon/freecadprojects/kerfus/ros2_ws/install/kerfus_nav/share/kerfus_nav/meshes\n'}
+[0.964400] (kerfus_nav) StdoutLine: {'line': b'creating /home/lemon/freecadprojects/kerfus/ros2_ws/install/kerfus_nav/share/kerfus_nav/meshes/parts\n'}
+[0.964460] (kerfus_nav) StdoutLine: {'line': b'symbolically linking /home/lemon/freecadprojects/kerfus/ros2_ws/build/kerfus_nav/meshes/parts/connector_plate.stl -> /home/lemon/freecadprojects/kerfus/ros2_ws/install/kerfus_nav/share/kerfus_nav/meshes/parts\n'}
+[0.964510] (kerfus_nav) StdoutLine: {'line': b'symbolically linking /home/lemon/freecadprojects/kerfus/ros2_ws/build/kerfus_nav/meshes/parts/getriebe_motor_v1.stl -> /home/lemon/freecadprojects/kerfus/ros2_ws/install/kerfus_nav/share/kerfus_nav/meshes/parts\n'}
+[0.964564] (kerfus_nav) StdoutLine: {'line': b'symbolically linking /home/lemon/freecadprojects/kerfus/ros2_ws/build/kerfus_nav/meshes/parts/raspberry_pi_4_model_b.stl -> /home/lemon/freecadprojects/kerfus/ros2_ws/install/kerfus_nav/share/kerfus_nav/meshes/parts\n'}
+[0.964638] (kerfus_nav) StdoutLine: {'line': b'symbolically linking /home/lemon/freecadprojects/kerfus/ros2_ws/build/kerfus_nav/meshes/parts/getriebe_motor_v001.stl -> /home/lemon/freecadprojects/kerfus/ros2_ws/install/kerfus_nav/share/kerfus_nav/meshes/parts\n'}
+[0.964691] (kerfus_nav) StdoutLine: {'line': b'creating /home/lemon/freecadprojects/kerfus/ros2_ws/install/kerfus_nav/share/kerfus_nav/config\n'}
+[0.964760] (kerfus_nav) StdoutLine: {'line': b'symbolically linking /home/lemon/freecadprojects/kerfus/ros2_ws/build/kerfus_nav/config/cad_metadata.yaml -> /home/lemon/freecadprojects/kerfus/ros2_ws/install/kerfus_nav/share/kerfus_nav/config\n'}
+[0.964845] (kerfus_nav) StdoutLine: {'line': b'symbolically linking /home/lemon/freecadprojects/kerfus/ros2_ws/build/kerfus_nav/config/mapper_params_online_async.yaml -> /home/lemon/freecadprojects/kerfus/ros2_ws/install/kerfus_nav/share/kerfus_nav/config\n'}
+[0.964894] (kerfus_nav) StdoutLine: {'line': b'symbolically linking /home/lemon/freecadprojects/kerfus/ros2_ws/build/kerfus_nav/config/nav2_params.yaml -> /home/lemon/freecadprojects/kerfus/ros2_ws/install/kerfus_nav/share/kerfus_nav/config\n'}
+[0.964945] (kerfus_nav) StdoutLine: {'line': b'symbolically linking /home/lemon/freecadprojects/kerfus/ros2_ws/build/kerfus_nav/config/sample_waypoints.yaml -> /home/lemon/freecadprojects/kerfus/ros2_ws/install/kerfus_nav/share/kerfus_nav/config\n'}
+[0.965011] (kerfus_nav) StdoutLine: {'line': b'creating /home/lemon/freecadprojects/kerfus/ros2_ws/install/kerfus_nav/share/kerfus_nav/worlds\n'}
+[0.965092] (kerfus_nav) StdoutLine: {'line': b'symbolically linking /home/lemon/freecadprojects/kerfus/ros2_ws/build/kerfus_nav/worlds/kerfus_arena.world -> /home/lemon/freecadprojects/kerfus/ros2_ws/install/kerfus_nav/share/kerfus_nav/worlds\n'}
+[0.965133] (kerfus_nav) StdoutLine: {'line': b'creating /home/lemon/freecadprojects/kerfus/ros2_ws/install/kerfus_nav/share/kerfus_nav/rviz\n'}
+[0.965169] (kerfus_nav) StdoutLine: {'line': b'symbolically linking /home/lemon/freecadprojects/kerfus/ros2_ws/build/kerfus_nav/rviz/kerfus_nav.rviz -> /home/lemon/freecadprojects/kerfus/ros2_ws/install/kerfus_nav/share/kerfus_nav/rviz\n'}
+[0.988924] (rf2o_laser_odometry) StdoutLine: {'line': b'-- Found FastRTPS: /opt/ros/humble/include  \n'}
+[0.996873] (kerfus_nav) CommandEnded: {'returncode': 0}
+[1.003629] (-) TimerEvent: {}
+[1.009157] (kerfus_nav) JobEnded: {'identifier': 'kerfus_nav', 'rc': 0}
+[1.024323] (rf2o_laser_odometry) StdoutLine: {'line': b"-- Using RMW implementation 'rmw_fastrtps_cpp' as default\n"}
+[1.033096] (rf2o_laser_odometry) StdoutLine: {'line': b'-- Looking for pthread.h\n'}
+[1.089059] (rf2o_laser_odometry) StdoutLine: {'line': b'-- Looking for pthread.h - found\n'}
+[1.089278] (rf2o_laser_odometry) StdoutLine: {'line': b'-- Performing Test CMAKE_HAVE_LIBC_PTHREAD\n'}
+[1.103722] (-) TimerEvent: {}
+[1.138475] (rf2o_laser_odometry) StdoutLine: {'line': b'-- Performing Test CMAKE_HAVE_LIBC_PTHREAD - Success\n'}
+[1.139303] (rf2o_laser_odometry) StdoutLine: {'line': b'-- Found Threads: TRUE  \n'}
+[1.191772] (rf2o_laser_odometry) StdoutLine: {'line': b'-- Found geometry_msgs: 4.9.2 (/opt/ros/humble/share/geometry_msgs/cmake)\n'}
+[1.203820] (-) TimerEvent: {}
+[1.206089] (rf2o_laser_odometry) StdoutLine: {'line': b'-- Found tf2_geometry_msgs: 0.25.24 (/opt/ros/humble/share/tf2_geometry_msgs/cmake)\n'}
+[1.219552] (rf2o_laser_odometry) StdoutLine: {'line': b'-- Found eigen3_cmake_module: 0.1.1 (/opt/ros/humble/share/eigen3_cmake_module/cmake)\n'}
+[1.221041] (rf2o_laser_odometry) StdoutLine: {'line': b'-- Found Eigen3: TRUE (found version "3.4.0") \n'}
+[1.221116] (rf2o_laser_odometry) StdoutLine: {'line': b'-- Ensuring Eigen3 include directory is part of orocos-kdl CMake target\n'}
+[1.303905] (-) TimerEvent: {}
+[1.320859] (rf2o_laser_odometry) StdoutLine: {'line': b'-- Found sensor_msgs: 4.9.2 (/opt/ros/humble/share/sensor_msgs/cmake)\n'}
+[1.337626] (rf2o_laser_odometry) StdoutLine: {'line': b'-- Found nav_msgs: 4.9.2 (/opt/ros/humble/share/nav_msgs/cmake)\n'}
+[1.359457] (rf2o_laser_odometry) StdoutLine: {'line': b'-- Found Boost: /usr/lib/x86_64-linux-gnu/cmake/Boost-1.74.0/BoostConfig.cmake (found version "1.74.0")  \n'}
+[1.404021] (-) TimerEvent: {}
+[1.415666] (rf2o_laser_odometry) StdoutLine: {'line': b'-- Configuring done\n'}
+[1.426362] (rf2o_laser_odometry) StdoutLine: {'line': b'-- Generating done\n'}
+[1.430164] (rf2o_laser_odometry) StdoutLine: {'line': b'-- Build files have been written to: /home/lemon/freecadprojects/kerfus/ros2_ws/build/rf2o_laser_odometry\n'}
+[1.438114] (rf2o_laser_odometry) CommandEnded: {'returncode': 0}
+[1.438604] (rf2o_laser_odometry) JobProgress: {'identifier': 'rf2o_laser_odometry', 'progress': 'build'}
+[1.439102] (rf2o_laser_odometry) Command: {'cmd': ['/usr/bin/cmake', '--build', '/home/lemon/freecadprojects/kerfus/ros2_ws/build/rf2o_laser_odometry', '--', '-j4', '-l4'], 'cwd': '/home/lemon/freecadprojects/kerfus/ros2_ws/build/rf2o_laser_odometry', 'env': OrderedDict([('LESSOPEN', '| /usr/bin/lesspipe %s'), ('USER', 'lemon'), ('ANTIGRAVITY_SOURCE_METADATA', '{"tool":{"conversationId":"8453f635-2b8e-4157-801b-6517333d8966","stepIndex":127,"toolCall":{"id":"call_2916375560224794913","name":"run_command","argumentsJson":"{\\"BypassSandbox\\":true,\\"CommandLine\\":\\"bash -c \\\\\\"source /opt/ros/humble/setup.bash \\\\u0026\\\\u0026 cd /home/lemon/freecadprojects/kerfus/ros2_ws \\\\u0026\\\\u0026 colcon build --symlink-install\\\\\\"\\",\\"NotificationTimeoutSeconds\\":120,\\"WaitMsBeforeAsync\\":10000,\\"toolSummary\\":\\"Build ros2_ws packages with colcon\\"}"}},"conversationId":"8453f635-2b8e-4157-801b-6517333d8966","stepIndex":127,"rootConversationId":"8453f635-2b8e-4157-801b-6517333d8966","contentKind":"CONTENT_KIND_CONVERSATION"}'), ('LC_TIME', 'pl_PL.UTF-8'), ('GIT_EDITOR', 'false'), ('XDG_SESSION_TYPE', 'wayland'), ('ANTIGRAVITY_AGENTAPI_EXE', '/home/lemon/.local/bin/agy'), ('SHLVL', '1'), ('LD_LIBRARY_PATH', '/usr/lib/x86_64-linux-gnu/gazebo-11/plugins:/opt/ros/humble/opt/rviz_ogre_vendor/lib:/opt/ros/humble/lib/x86_64-linux-gnu:/opt/ros/humble/lib'), ('HOME', '/home/lemon'), ('OLDPWD', '/home/lemon/freecadprojects/kerfus/ros2_ws/src/kerfus_nav'), ('DESKTOP_SESSION', 'ubuntu'), ('NVM_BIN', '/home/lemon/.nvm/versions/node/v26.14.0/bin'), ('NVM_INC', '/home/lemon/.nvm/versions/node/v26.14.0/include/node'), ('ROS_PYTHON_VERSION', '3'), ('GNOME_SHELL_SESSION_MODE', 'ubuntu'), ('GTK_MODULES', 'gail:atk-bridge'), ('PAGER', 'cat'), ('LC_MONETARY', 'pl_PL.UTF-8'), ('SYSTEMD_EXEC_PID', '14175'), ('DBUS_SESSION_BUS_ADDRESS', 'unix:path=/run/user/1000/bus'), ('COLORTERM', 'truecolor'), ('ANTIGRAVITY_AGENT', '1'), ('NVM_DIR', '/home/lemon/.nvm'), ('IM_CONFIG_PHASE', '1'), ('WAYLAND_DISPLAY', 'wayland-0'), ('COLCON_PREFIX_PATH', '/home/lemon/freecadprojects/kerfus/ros2_ws/src/kerfus_nav/install'), ('ROS_DISTRO', 'humble'), ('LOGNAME', 'lemon'), ('_', '/usr/bin/colcon'), ('ROS_VERSION', '2'), ('XDG_SESSION_CLASS', 'user'), ('USERNAME', 'lemon'), ('TERM', 'dumb'), ('GNOME_DESKTOP_SESSION_ID', 'this-is-deprecated'), ('ROS_LOCALHOST_ONLY', '0'), ('ANTIGRAVITY_APP_DATA_DIR', '/home/lemon/.gemini/antigravity-cli'), ('ANTIGRAVITY_LS_VERSION', 'cli-1.5.24'), ('PATH', '/home/lemon/.gemini/antigravity-cli/bin:/opt/ros/humble/bin:/home/lemon/.nvm/versions/node/v26.14.0/bin:/home/lemon/.local/bin:/home/lemon/.local/bin:/home/lemon/.local/bin:/home/lemon/.local/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin:/usr/games:/usr/local/games:/snap/bin:/snap/bin'), ('SESSION_MANAGER', 'local/Nuclear-reactor:@/tmp/.ICE-unix/1678,unix/Nuclear-reactor:/tmp/.ICE-unix/1678'), ('XDG_MENU_PREFIX', 'gnome-'), ('LC_ADDRESS', 'pl_PL.UTF-8'), ('GNOME_TERMINAL_SCREEN', '/org/gnome/Terminal/screen/922c3adb_0fb5_4995_a185_edd345b1cc5b'), ('GNOME_SETUP_DISPLAY', ':1'), ('XDG_RUNTIME_DIR', '/run/user/1000'), ('DISPLAY', ':0'), ('LANG', 'en_US.UTF-8'), ('XDG_CURRENT_DESKTOP', 'ubuntu:GNOME'), ('ANTIGRAVITY_CONVERSATION_ID', '8453f635-2b8e-4157-801b-6517333d8966'), ('LC_TELEPHONE', 'pl_PL.UTF-8'), ('XMODIFIERS', '@im=ibus'), ('XDG_SESSION_DESKTOP', 'ubuntu'), ('XAUTHORITY', '/run/user/1000/.mutter-Xwaylandauth.MIG0Z3'), ('LS_COLORS', 'rs=0:di=01;34:ln=01;36:mh=00:pi=40;33:so=01;35:do=01;35:bd=40;33;01:cd=40;33;01:or=40;31;01:mi=00:su=37;41:sg=30;43:ca=30;41:tw=30;42:ow=34;42:st=37;44:ex=01;32:*.tar=01;31:*.tgz=01;31:*.arc=01;31:*.arj=01;31:*.taz=01;31:*.lha=01;31:*.lz4=01;31:*.lzh=01;31:*.lzma=01;31:*.tlz=01;31:*.txz=01;31:*.tzo=01;31:*.t7z=01;31:*.zip=01;31:*.z=01;31:*.dz=01;31:*.gz=01;31:*.lrz=01;31:*.lz=01;31:*.lzo=01;31:*.xz=01;31:*.zst=01;31:*.tzst=01;31:*.bz2=01;31:*.bz=01;31:*.tbz=01;31:*.tbz2=01;31:*.tz=01;31:*.deb=01;31:*.rpm=01;31:*.jar=01;31:*.war=01;31:*.ear=01;31:*.sar=01;31:*.rar=01;31:*.alz=01;31:*.ace=01;31:*.zoo=01;31:*.cpio=01;31:*.7z=01;31:*.rz=01;31:*.cab=01;31:*.wim=01;31:*.swm=01;31:*.dwm=01;31:*.esd=01;31:*.jpg=01;35:*.jpeg=01;35:*.mjpg=01;35:*.mjpeg=01;35:*.gif=01;35:*.bmp=01;35:*.pbm=01;35:*.pgm=01;35:*.ppm=01;35:*.tga=01;35:*.xbm=01;35:*.xpm=01;35:*.tif=01;35:*.tiff=01;35:*.png=01;35:*.svg=01;35:*.svgz=01;35:*.mng=01;35:*.pcx=01;35:*.mov=01;35:*.mpg=01;35:*.mpeg=01;35:*.m2v=01;35:*.mkv=01;35:*.webm=01;35:*.webp=01;35:*.ogm=01;35:*.mp4=01;35:*.m4v=01;35:*.mp4v=01;35:*.vob=01;35:*.qt=01;35:*.nuv=01;35:*.wmv=01;35:*.asf=01;35:*.rm=01;35:*.rmvb=01;35:*.flc=01;35:*.avi=01;35:*.fli=01;35:*.flv=01;35:*.gl=01;35:*.dl=01;35:*.xcf=01;35:*.xwd=01;35:*.yuv=01;35:*.cgm=01;35:*.emf=01;35:*.ogv=01;35:*.ogx=01;35:*.aac=00;36:*.au=00;36:*.flac=00;36:*.m4a=00;36:*.mid=00;36:*.midi=00;36:*.mka=00;36:*.mp3=00;36:*.mpc=00;36:*.ogg=00;36:*.ra=00;36:*.wav=00;36:*.oga=00;36:*.opus=00;36:*.spx=00;36:*.xspf=00;36:'), ('GNOME_TERMINAL_SERVICE', ':1.227'), ('SSH_AGENT_LAUNCHER', 'gnome-keyring'), ('SSH_AUTH_SOCK', '/run/user/1000/keyring/ssh'), ('AMENT_PREFIX_PATH', '/home/lemon/freecadprojects/kerfus/ros2_ws/src/kerfus_nav/install/kerfus_nav:/opt/ros/humble'), ('ANTIGRAVITY_PROJECT_ID', 'default-cli-project'), ('SHELL', '/bin/bash'), ('ANTIGRAVITY_LS_ADDRESS', 'localhost:43907'), ('LC_NAME', 'pl_PL.UTF-8'), ('QT_ACCESSIBILITY', '1'), ('GDMSESSION', 'ubuntu'), ('LESSCLOSE', '/usr/bin/lesspipe %s %s'), ('LC_MEASUREMENT', 'pl_PL.UTF-8'), ('LC_IDENTIFICATION', 'pl_PL.UTF-8'), ('GIT_PAGER', 'cat'), ('QT_IM_MODULE', 'ibus'), ('ANTIGRAVITY_TRAJECTORY_ID', 'bc4b5ecf-83cd-4f4f-bc02-49776c0bb8ad'), ('PWD', '/home/lemon/freecadprojects/kerfus/ros2_ws/build/rf2o_laser_odometry'), ('LC_ALL', 'en_US.UTF-8'), ('XDG_CONFIG_DIRS', '/etc/xdg/xdg-ubuntu:/etc/xdg'), ('NVM_CD_FLAGS', ''), ('XDG_DATA_DIRS', '/usr/share/ubuntu:/usr/local/share/:/usr/share/:/var/lib/snapd/desktop'), ('PYTHONPATH', '/home/lemon/freecadprojects/kerfus/ros2_ws/src/kerfus_nav/build/kerfus_nav:/home/lemon/freecadprojects/kerfus/ros2_ws/src/kerfus_nav/install/kerfus_nav/lib/python3.10/site-packages:/opt/ros/humble/lib/python3.10/site-packages:/opt/ros/humble/local/lib/python3.10/dist-packages'), ('LC_NUMERIC', 'pl_PL.UTF-8'), ('LC_PAPER', 'pl_PL.UTF-8'), ('COLCON', '1'), ('MANPATH', '/home/lemon/.nvm/versions/node/v26.14.0/share/man:'), ('VTE_VERSION', '6800'), ('ANTIGRAVITY_CSRF_TOKEN', '703778c2-1da0-400e-b550-7819f9b275f8'), ('CMAKE_PREFIX_PATH', '/home/lemon/freecadprojects/kerfus/ros2_ws/src/kerfus_nav/install/kerfus_nav:/opt/ros/humble')]), 'shell': False}
+[1.479308] (rf2o_laser_odometry) StdoutLine: {'line': b'[ 20%] \x1b[32mBuilding CXX object CMakeFiles/rf2o_laser_odometry.dir/src/CLaserOdometry2D.cpp.o\x1b[0m\n'}
+[1.483406] (rf2o_laser_odometry) StdoutLine: {'line': b'[ 40%] \x1b[32mBuilding CXX object CMakeFiles/rf2o_laser_odometry_node.dir/src/CLaserOdometry2D.cpp.o\x1b[0m\n'}
+[1.483462] (rf2o_laser_odometry) StdoutLine: {'line': b'[ 60%] \x1b[32mBuilding CXX object CMakeFiles/rf2o_laser_odometry_node.dir/src/CLaserOdometry2DNode.cpp.o\x1b[0m\n'}
+[1.504101] (-) TimerEvent: {}
+[1.604357] (-) TimerEvent: {}
+[1.704633] (-) TimerEvent: {}
+[1.804893] (-) TimerEvent: {}
+[1.905181] (-) TimerEvent: {}
+[2.005500] (-) TimerEvent: {}
+[2.105946] (-) TimerEvent: {}
+[2.206285] (-) TimerEvent: {}
+[2.306630] (-) TimerEvent: {}
+[2.406983] (-) TimerEvent: {}
+[2.507371] (-) TimerEvent: {}
+[2.607731] (-) TimerEvent: {}
+[2.708162] (-) TimerEvent: {}
+[2.808518] (-) TimerEvent: {}
+[2.910654] (-) TimerEvent: {}
+[3.010965] (-) TimerEvent: {}
+[3.111275] (-) TimerEvent: {}
+[3.211801] (-) TimerEvent: {}
+[3.312078] (-) TimerEvent: {}
+[3.412460] (-) TimerEvent: {}
+[3.512774] (-) TimerEvent: {}
+[3.613060] (-) TimerEvent: {}
+[3.713413] (-) TimerEvent: {}
+[3.813765] (-) TimerEvent: {}
+[3.914576] (-) TimerEvent: {}
+[4.014897] (-) TimerEvent: {}
+[4.115252] (-) TimerEvent: {}
+[4.218464] (-) TimerEvent: {}
+[4.318820] (-) TimerEvent: {}
+[4.421654] (-) TimerEvent: {}
+[4.521948] (-) TimerEvent: {}
+[4.622224] (-) TimerEvent: {}
+[4.722561] (-) TimerEvent: {}
+[4.822930] (-) TimerEvent: {}
+[4.923279] (-) TimerEvent: {}
+[5.023603] (-) TimerEvent: {}
+[5.125676] (-) TimerEvent: {}
+[5.227932] (-) TimerEvent: {}
+[5.328240] (-) TimerEvent: {}
+[5.428511] (-) TimerEvent: {}
+[5.528825] (-) TimerEvent: {}
+[5.630651] (-) TimerEvent: {}
+[5.730938] (-) TimerEvent: {}
+[5.831225] (-) TimerEvent: {}
+[5.931511] (-) TimerEvent: {}
+[6.033440] (-) TimerEvent: {}
+[6.133723] (-) TimerEvent: {}
+[6.234006] (-) TimerEvent: {}
+[6.334936] (-) TimerEvent: {}
+[6.435204] (-) TimerEvent: {}
+[6.535469] (-) TimerEvent: {}
+[6.636118] (-) TimerEvent: {}
+[6.736416] (-) TimerEvent: {}
+[6.836830] (-) TimerEvent: {}
+[6.937194] (-) TimerEvent: {}
+[7.037548] (-) TimerEvent: {}
+[7.137942] (-) TimerEvent: {}
+[7.238303] (-) TimerEvent: {}
+[7.338692] (-) TimerEvent: {}
+[7.439093] (-) TimerEvent: {}
+[7.539475] (-) TimerEvent: {}
+[7.640176] (-) TimerEvent: {}
+[7.740856] (-) TimerEvent: {}
+[7.841270] (-) TimerEvent: {}
+[7.941817] (-) TimerEvent: {}
+[8.044697] (-) TimerEvent: {}
+[8.145178] (-) TimerEvent: {}
+[8.246673] (-) TimerEvent: {}
+[8.347098] (-) TimerEvent: {}
+[8.447650] (-) TimerEvent: {}
+[8.548195] (-) TimerEvent: {}
+[8.648812] (-) TimerEvent: {}
+[8.749269] (-) TimerEvent: {}
+[8.849833] (-) TimerEvent: {}
+[8.950436] (-) TimerEvent: {}
+[9.051059] (-) TimerEvent: {}
+[9.151624] (-) TimerEvent: {}
+[9.252177] (-) TimerEvent: {}
+[9.352754] (-) TimerEvent: {}
+[9.453344] (-) TimerEvent: {}
+[9.553990] (-) TimerEvent: {}
+[9.655693] (-) TimerEvent: {}
+[9.759816] (-) TimerEvent: {}
+[9.860410] (-) TimerEvent: {}
+[9.961578] (-) TimerEvent: {}
+[10.063818] (-) TimerEvent: {}
+[10.164310] (-) TimerEvent: {}
+[10.264999] (-) TimerEvent: {}
+[10.365502] (-) TimerEvent: {}
+[10.466176] (-) TimerEvent: {}
+[10.567025] (-) TimerEvent: {}
+[10.669811] (-) TimerEvent: {}
+[10.771398] (-) TimerEvent: {}
+[10.873031] (-) TimerEvent: {}
+[10.973865] (-) TimerEvent: {}
+[11.075217] (-) TimerEvent: {}
+[11.176130] (-) TimerEvent: {}
+[11.276658] (-) TimerEvent: {}
+[11.377174] (-) TimerEvent: {}
+[11.478322] (-) TimerEvent: {}
+[11.578976] (-) TimerEvent: {}
+[11.679620] (-) TimerEvent: {}
+[11.780627] (-) TimerEvent: {}
+[11.881140] (-) TimerEvent: {}
+[11.981657] (-) TimerEvent: {}
+[12.083736] (-) TimerEvent: {}
+[12.184380] (-) TimerEvent: {}
+[12.285066] (-) TimerEvent: {}
+[12.385676] (-) TimerEvent: {}
+[12.486143] (-) TimerEvent: {}
+[12.586634] (-) TimerEvent: {}
+[12.687127] (-) TimerEvent: {}
+[12.787713] (-) TimerEvent: {}
+[12.888226] (-) TimerEvent: {}
+[12.988855] (-) TimerEvent: {}
+[13.089406] (-) TimerEvent: {}
+[13.189928] (-) TimerEvent: {}
+[13.291086] (-) TimerEvent: {}
+[13.391729] (-) TimerEvent: {}
+[13.492333] (-) TimerEvent: {}
+[13.592844] (-) TimerEvent: {}
+[13.693333] (-) TimerEvent: {}
+[13.793990] (-) TimerEvent: {}
+[13.894699] (-) TimerEvent: {}
+[13.995191] (-) TimerEvent: {}
+[14.095701] (-) TimerEvent: {}
+[14.196177] (-) TimerEvent: {}
+[14.296660] (-) TimerEvent: {}
+[14.397148] (-) TimerEvent: {}
+[14.497708] (-) TimerEvent: {}
+[14.600167] (-) TimerEvent: {}
+[14.700880] (-) TimerEvent: {}
+[14.801353] (-) TimerEvent: {}
+[14.901843] (-) TimerEvent: {}
+[15.005319] (-) TimerEvent: {}
+[15.105910] (-) TimerEvent: {}
+[15.206337] (-) TimerEvent: {}
+[15.307391] (-) TimerEvent: {}
+[15.408164] (-) TimerEvent: {}
+[15.509316] (-) TimerEvent: {}
+[15.610250] (-) TimerEvent: {}
+[15.714709] (-) TimerEvent: {}
+[15.815215] (-) TimerEvent: {}
+[15.915822] (-) TimerEvent: {}
+[16.018703] (-) TimerEvent: {}
+[16.119234] (-) TimerEvent: {}
+[16.219712] (-) TimerEvent: {}
+[16.320191] (-) TimerEvent: {}
+[16.420806] (-) TimerEvent: {}
+[16.528627] (-) TimerEvent: {}
+[16.629084] (-) TimerEvent: {}
+[16.731696] (-) TimerEvent: {}
+[16.832185] (-) TimerEvent: {}
+[16.934037] (-) TimerEvent: {}
+[17.036847] (-) TimerEvent: {}
+[17.137363] (-) TimerEvent: {}
+[17.237867] (-) TimerEvent: {}
+[17.338443] (-) TimerEvent: {}
+[17.439696] (-) TimerEvent: {}
+[17.540913] (-) TimerEvent: {}
+[17.643510] (-) TimerEvent: {}
+[17.745382] (-) TimerEvent: {}
+[17.858328] (-) TimerEvent: {}
+[17.958809] (-) TimerEvent: {}
+[18.059399] (-) TimerEvent: {}
+[18.160097] (-) TimerEvent: {}
+[18.260574] (-) TimerEvent: {}
+[18.361058] (-) TimerEvent: {}
+[18.461777] (-) TimerEvent: {}
+[18.564871] (-) TimerEvent: {}
+[18.665439] (-) TimerEvent: {}
+[18.765933] (-) TimerEvent: {}
+[18.867325] (-) TimerEvent: {}
+[18.967759] (-) TimerEvent: {}
+[19.068306] (-) TimerEvent: {}
+[19.168873] (-) TimerEvent: {}
+[19.269346] (-) TimerEvent: {}
+[19.371676] (-) TimerEvent: {}
+[19.472167] (-) TimerEvent: {}
+[19.577358] (-) TimerEvent: {}
+[19.679570] (-) TimerEvent: {}
+[19.781865] (-) TimerEvent: {}
+[19.883813] (-) TimerEvent: {}
+[19.987267] (-) TimerEvent: {}
+[20.089868] (-) TimerEvent: {}
+[20.194877] (-) TimerEvent: {}
+[20.295412] (-) TimerEvent: {}
+[20.395897] (-) TimerEvent: {}
+[20.496369] (-) TimerEvent: {}
+[20.598892] (-) TimerEvent: {}
+[20.699384] (-) TimerEvent: {}
+[20.800071] (-) TimerEvent: {}
+[20.905664] (-) TimerEvent: {}
+[21.006193] (-) TimerEvent: {}
+[21.106680] (-) TimerEvent: {}
+[21.207332] (-) TimerEvent: {}
+[21.310141] (-) TimerEvent: {}
+[21.413232] (-) TimerEvent: {}
+[21.513704] (-) TimerEvent: {}
+[21.614220] (-) TimerEvent: {}
+[21.715651] (-) TimerEvent: {}
+[21.816148] (-) TimerEvent: {}
+[21.917196] (-) TimerEvent: {}
+[22.019699] (-) TimerEvent: {}
+[22.120189] (-) TimerEvent: {}
+[22.221258] (-) TimerEvent: {}
+[22.329693] (-) TimerEvent: {}
+[22.430236] (-) TimerEvent: {}
+[22.530699] (-) TimerEvent: {}
+[22.633626] (-) TimerEvent: {}
+[22.736508] (-) TimerEvent: {}
+[22.836991] (-) TimerEvent: {}
+[22.937639] (-) TimerEvent: {}
+[23.038136] (-) TimerEvent: {}
+[23.138708] (-) TimerEvent: {}
+[23.239191] (-) TimerEvent: {}
+[23.339689] (-) TimerEvent: {}
+[23.440180] (-) TimerEvent: {}
+[23.540683] (-) TimerEvent: {}
+[23.641172] (-) TimerEvent: {}
+[23.741650] (-) TimerEvent: {}
+[23.842730] (-) TimerEvent: {}
+[23.943214] (-) TimerEvent: {}
+[24.043658] (-) TimerEvent: {}
+[24.144084] (-) TimerEvent: {}
+[24.244508] (-) TimerEvent: {}
+[24.344999] (-) TimerEvent: {}
+[24.446683] (-) TimerEvent: {}
+[24.547131] (-) TimerEvent: {}
+[24.647566] (-) TimerEvent: {}
+[24.748033] (-) TimerEvent: {}
+[24.848506] (-) TimerEvent: {}
+[24.949115] (-) TimerEvent: {}
+[25.049563] (-) TimerEvent: {}
+[25.150021] (-) TimerEvent: {}
+[25.250465] (-) TimerEvent: {}
+[25.350939] (-) TimerEvent: {}
+[25.451380] (-) TimerEvent: {}
+[25.551818] (-) TimerEvent: {}
+[25.652263] (-) TimerEvent: {}
+[25.752713] (-) TimerEvent: {}
+[25.853163] (-) TimerEvent: {}
+[25.953625] (-) TimerEvent: {}
+[26.054079] (-) TimerEvent: {}
+[26.154564] (-) TimerEvent: {}
+[26.255041] (-) TimerEvent: {}
+[26.355516] (-) TimerEvent: {}
+[26.455981] (-) TimerEvent: {}
+[26.556498] (-) TimerEvent: {}
+[26.656970] (-) TimerEvent: {}
+[26.757434] (-) TimerEvent: {}
+[26.857959] (-) TimerEvent: {}
+[26.958420] (-) TimerEvent: {}
+[27.058870] (-) TimerEvent: {}
+[27.159333] (-) TimerEvent: {}
+[27.259793] (-) TimerEvent: {}
+[27.360248] (-) TimerEvent: {}
+[27.460766] (-) TimerEvent: {}
+[27.561248] (-) TimerEvent: {}
+[27.661696] (-) TimerEvent: {}
+[27.762167] (-) TimerEvent: {}
+[27.862643] (-) TimerEvent: {}
+[27.963098] (-) TimerEvent: {}
+[28.063666] (-) TimerEvent: {}
+[28.164087] (-) TimerEvent: {}
+[28.264583] (-) TimerEvent: {}
+[28.365032] (-) TimerEvent: {}
+[28.465460] (-) TimerEvent: {}
+[28.565921] (-) TimerEvent: {}
+[28.666546] (-) TimerEvent: {}
+[28.767046] (-) TimerEvent: {}
+[28.867483] (-) TimerEvent: {}
+[28.969657] (-) TimerEvent: {}
+[29.070147] (-) TimerEvent: {}
+[29.170645] (-) TimerEvent: {}
+[29.273691] (-) TimerEvent: {}
+[29.374143] (-) TimerEvent: {}
+[29.474617] (-) TimerEvent: {}
+[29.575801] (-) TimerEvent: {}
+[29.676235] (-) TimerEvent: {}
+[29.776762] (-) TimerEvent: {}
+[29.877249] (-) TimerEvent: {}
+[29.977698] (-) TimerEvent: {}
+[30.078142] (-) TimerEvent: {}
+[30.178582] (-) TimerEvent: {}
+[30.279691] (-) TimerEvent: {}
+[30.380973] (-) TimerEvent: {}
+[30.481439] (-) TimerEvent: {}
+[30.581921] (-) TimerEvent: {}
+[30.682374] (-) TimerEvent: {}
+[30.783582] (-) TimerEvent: {}
+[30.884034] (-) TimerEvent: {}
+[30.985480] (-) TimerEvent: {}
+[31.085912] (-) TimerEvent: {}
+[31.186931] (-) TimerEvent: {}
+[31.287448] (-) TimerEvent: {}
+[31.389715] (-) TimerEvent: {}
+[31.490177] (-) TimerEvent: {}
+[31.590622] (-) TimerEvent: {}
+[31.691395] (-) TimerEvent: {}
+[31.791869] (-) TimerEvent: {}
+[31.892342] (-) TimerEvent: {}
+[31.994703] (-) TimerEvent: {}
+[32.095133] (-) TimerEvent: {}
+[32.196689] (-) TimerEvent: {}
+[32.297163] (-) TimerEvent: {}
+[32.397647] (-) TimerEvent: {}
+[32.498110] (-) TimerEvent: {}
+[32.601691] (-) TimerEvent: {}
+[32.702170] (-) TimerEvent: {}
+[32.805344] (-) TimerEvent: {}
+[32.907679] (-) TimerEvent: {}
+[33.008147] (-) TimerEvent: {}
+[33.108634] (-) TimerEvent: {}
+[33.209074] (-) TimerEvent: {}
+[33.309511] (-) TimerEvent: {}
+[33.409964] (-) TimerEvent: {}
+[33.510754] (-) TimerEvent: {}
+[33.611210] (-) TimerEvent: {}
+[33.711751] (-) TimerEvent: {}
+[33.812180] (-) TimerEvent: {}
+[33.912636] (-) TimerEvent: {}
+[34.013085] (-) TimerEvent: {}
+[34.114135] (-) TimerEvent: {}
+[34.214626] (-) TimerEvent: {}
+[34.315242] (-) TimerEvent: {}
+[34.415747] (-) TimerEvent: {}
+[34.516191] (-) TimerEvent: {}
+[34.616621] (-) TimerEvent: {}
+[34.717278] (-) TimerEvent: {}
+[34.818507] (-) TimerEvent: {}
+[34.918965] (-) TimerEvent: {}
+[35.019417] (-) TimerEvent: {}
+[35.119880] (-) TimerEvent: {}
+[35.220521] (-) TimerEvent: {}
+[35.322154] (-) TimerEvent: {}
+[35.422645] (-) TimerEvent: {}
+[35.523104] (-) TimerEvent: {}
+[35.623530] (-) TimerEvent: {}
+[35.725083] (-) TimerEvent: {}
+[35.825620] (-) TimerEvent: {}
+[35.926116] (-) TimerEvent: {}
+[36.026585] (-) TimerEvent: {}
+[36.127058] (-) TimerEvent: {}
+[36.227512] (-) TimerEvent: {}
+[36.327979] (-) TimerEvent: {}
+[36.428424] (-) TimerEvent: {}
+[36.528869] (-) TimerEvent: {}
+[36.629306] (-) TimerEvent: {}
+[36.729753] (-) TimerEvent: {}
+[36.830193] (-) TimerEvent: {}
+[36.930695] (-) TimerEvent: {}
+[37.031144] (-) TimerEvent: {}
+[37.133686] (-) TimerEvent: {}
+[37.234128] (-) TimerEvent: {}
+[37.334512] (-) TimerEvent: {}
+[37.434967] (-) TimerEvent: {}
+[37.535408] (-) TimerEvent: {}
+[37.635867] (-) TimerEvent: {}
+[37.736322] (-) TimerEvent: {}
+[37.836792] (-) TimerEvent: {}
+[37.939687] (-) TimerEvent: {}
+[38.041706] (-) TimerEvent: {}
+[38.142217] (-) TimerEvent: {}
+[38.243523] (-) TimerEvent: {}
+[38.344763] (-) TimerEvent: {}
+[38.445199] (-) TimerEvent: {}
+[38.545631] (-) TimerEvent: {}
+[38.572886] (rf2o_laser_odometry) StdoutLine: {'line': b'[ 80%] \x1b[32m\x1b[1mLinking CXX executable rf2o_laser_odometry_node\x1b[0m\n'}
+[38.645772] (-) TimerEvent: {}
+[38.746241] (-) TimerEvent: {}
+[38.846707] (-) TimerEvent: {}
+[38.868462] (rf2o_laser_odometry) StdoutLine: {'line': b'[100%] \x1b[32m\x1b[1mLinking CXX static library librf2o_laser_odometry.a\x1b[0m\n'}
+[38.946878] (-) TimerEvent: {}
+[39.047445] (-) TimerEvent: {}
+[39.147980] (-) TimerEvent: {}
+[39.248536] (-) TimerEvent: {}
+[39.319883] (rf2o_laser_odometry) StdoutLine: {'line': b'[100%] Built target rf2o_laser_odometry\n'}
+[39.348711] (-) TimerEvent: {}
+[39.449294] (-) TimerEvent: {}
+[39.549903] (-) TimerEvent: {}
+[39.650388] (-) TimerEvent: {}
+[39.750846] (-) TimerEvent: {}
+[39.851246] (-) TimerEvent: {}
+[39.951640] (-) TimerEvent: {}
+[40.052098] (-) TimerEvent: {}
+[40.152462] (-) TimerEvent: {}
+[40.252798] (-) TimerEvent: {}
+[40.353122] (-) TimerEvent: {}
+[40.453459] (-) TimerEvent: {}
+[40.553908] (-) TimerEvent: {}
+[40.648760] (rf2o_laser_odometry) StdoutLine: {'line': b'[100%] Built target rf2o_laser_odometry_node\n'}
+[40.654007] (-) TimerEvent: {}
+[40.661333] (rf2o_laser_odometry) CommandEnded: {'returncode': 0}
+[40.662207] (rf2o_laser_odometry) JobProgress: {'identifier': 'rf2o_laser_odometry', 'progress': 'install'}
+[40.671614] (rf2o_laser_odometry) Command: {'cmd': ['/usr/bin/cmake', '--install', '/home/lemon/freecadprojects/kerfus/ros2_ws/build/rf2o_laser_odometry'], 'cwd': '/home/lemon/freecadprojects/kerfus/ros2_ws/build/rf2o_laser_odometry', 'env': OrderedDict([('LESSOPEN', '| /usr/bin/lesspipe %s'), ('USER', 'lemon'), ('ANTIGRAVITY_SOURCE_METADATA', '{"tool":{"conversationId":"8453f635-2b8e-4157-801b-6517333d8966","stepIndex":127,"toolCall":{"id":"call_2916375560224794913","name":"run_command","argumentsJson":"{\\"BypassSandbox\\":true,\\"CommandLine\\":\\"bash -c \\\\\\"source /opt/ros/humble/setup.bash \\\\u0026\\\\u0026 cd /home/lemon/freecadprojects/kerfus/ros2_ws \\\\u0026\\\\u0026 colcon build --symlink-install\\\\\\"\\",\\"NotificationTimeoutSeconds\\":120,\\"WaitMsBeforeAsync\\":10000,\\"toolSummary\\":\\"Build ros2_ws packages with colcon\\"}"}},"conversationId":"8453f635-2b8e-4157-801b-6517333d8966","stepIndex":127,"rootConversationId":"8453f635-2b8e-4157-801b-6517333d8966","contentKind":"CONTENT_KIND_CONVERSATION"}'), ('LC_TIME', 'pl_PL.UTF-8'), ('GIT_EDITOR', 'false'), ('XDG_SESSION_TYPE', 'wayland'), ('ANTIGRAVITY_AGENTAPI_EXE', '/home/lemon/.local/bin/agy'), ('SHLVL', '1'), ('LD_LIBRARY_PATH', '/usr/lib/x86_64-linux-gnu/gazebo-11/plugins:/opt/ros/humble/opt/rviz_ogre_vendor/lib:/opt/ros/humble/lib/x86_64-linux-gnu:/opt/ros/humble/lib'), ('HOME', '/home/lemon'), ('OLDPWD', '/home/lemon/freecadprojects/kerfus/ros2_ws/src/kerfus_nav'), ('DESKTOP_SESSION', 'ubuntu'), ('NVM_BIN', '/home/lemon/.nvm/versions/node/v26.14.0/bin'), ('NVM_INC', '/home/lemon/.nvm/versions/node/v26.14.0/include/node'), ('ROS_PYTHON_VERSION', '3'), ('GNOME_SHELL_SESSION_MODE', 'ubuntu'), ('GTK_MODULES', 'gail:atk-bridge'), ('PAGER', 'cat'), ('LC_MONETARY', 'pl_PL.UTF-8'), ('SYSTEMD_EXEC_PID', '14175'), ('DBUS_SESSION_BUS_ADDRESS', 'unix:path=/run/user/1000/bus'), ('COLORTERM', 'truecolor'), ('ANTIGRAVITY_AGENT', '1'), ('NVM_DIR', '/home/lemon/.nvm'), ('IM_CONFIG_PHASE', '1'), ('WAYLAND_DISPLAY', 'wayland-0'), ('COLCON_PREFIX_PATH', '/home/lemon/freecadprojects/kerfus/ros2_ws/src/kerfus_nav/install'), ('ROS_DISTRO', 'humble'), ('LOGNAME', 'lemon'), ('_', '/usr/bin/colcon'), ('ROS_VERSION', '2'), ('XDG_SESSION_CLASS', 'user'), ('USERNAME', 'lemon'), ('TERM', 'dumb'), ('GNOME_DESKTOP_SESSION_ID', 'this-is-deprecated'), ('ROS_LOCALHOST_ONLY', '0'), ('ANTIGRAVITY_APP_DATA_DIR', '/home/lemon/.gemini/antigravity-cli'), ('ANTIGRAVITY_LS_VERSION', 'cli-1.5.24'), ('PATH', '/home/lemon/.gemini/antigravity-cli/bin:/opt/ros/humble/bin:/home/lemon/.nvm/versions/node/v26.14.0/bin:/home/lemon/.local/bin:/home/lemon/.local/bin:/home/lemon/.local/bin:/home/lemon/.local/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin:/usr/games:/usr/local/games:/snap/bin:/snap/bin'), ('SESSION_MANAGER', 'local/Nuclear-reactor:@/tmp/.ICE-unix/1678,unix/Nuclear-reactor:/tmp/.ICE-unix/1678'), ('XDG_MENU_PREFIX', 'gnome-'), ('LC_ADDRESS', 'pl_PL.UTF-8'), ('GNOME_TERMINAL_SCREEN', '/org/gnome/Terminal/screen/922c3adb_0fb5_4995_a185_edd345b1cc5b'), ('GNOME_SETUP_DISPLAY', ':1'), ('XDG_RUNTIME_DIR', '/run/user/1000'), ('DISPLAY', ':0'), ('LANG', 'en_US.UTF-8'), ('XDG_CURRENT_DESKTOP', 'ubuntu:GNOME'), ('ANTIGRAVITY_CONVERSATION_ID', '8453f635-2b8e-4157-801b-6517333d8966'), ('LC_TELEPHONE', 'pl_PL.UTF-8'), ('XMODIFIERS', '@im=ibus'), ('XDG_SESSION_DESKTOP', 'ubuntu'), ('XAUTHORITY', '/run/user/1000/.mutter-Xwaylandauth.MIG0Z3'), ('LS_COLORS', 'rs=0:di=01;34:ln=01;36:mh=00:pi=40;33:so=01;35:do=01;35:bd=40;33;01:cd=40;33;01:or=40;31;01:mi=00:su=37;41:sg=30;43:ca=30;41:tw=30;42:ow=34;42:st=37;44:ex=01;32:*.tar=01;31:*.tgz=01;31:*.arc=01;31:*.arj=01;31:*.taz=01;31:*.lha=01;31:*.lz4=01;31:*.lzh=01;31:*.lzma=01;31:*.tlz=01;31:*.txz=01;31:*.tzo=01;31:*.t7z=01;31:*.zip=01;31:*.z=01;31:*.dz=01;31:*.gz=01;31:*.lrz=01;31:*.lz=01;31:*.lzo=01;31:*.xz=01;31:*.zst=01;31:*.tzst=01;31:*.bz2=01;31:*.bz=01;31:*.tbz=01;31:*.tbz2=01;31:*.tz=01;31:*.deb=01;31:*.rpm=01;31:*.jar=01;31:*.war=01;31:*.ear=01;31:*.sar=01;31:*.rar=01;31:*.alz=01;31:*.ace=01;31:*.zoo=01;31:*.cpio=01;31:*.7z=01;31:*.rz=01;31:*.cab=01;31:*.wim=01;31:*.swm=01;31:*.dwm=01;31:*.esd=01;31:*.jpg=01;35:*.jpeg=01;35:*.mjpg=01;35:*.mjpeg=01;35:*.gif=01;35:*.bmp=01;35:*.pbm=01;35:*.pgm=01;35:*.ppm=01;35:*.tga=01;35:*.xbm=01;35:*.xpm=01;35:*.tif=01;35:*.tiff=01;35:*.png=01;35:*.svg=01;35:*.svgz=01;35:*.mng=01;35:*.pcx=01;35:*.mov=01;35:*.mpg=01;35:*.mpeg=01;35:*.m2v=01;35:*.mkv=01;35:*.webm=01;35:*.webp=01;35:*.ogm=01;35:*.mp4=01;35:*.m4v=01;35:*.mp4v=01;35:*.vob=01;35:*.qt=01;35:*.nuv=01;35:*.wmv=01;35:*.asf=01;35:*.rm=01;35:*.rmvb=01;35:*.flc=01;35:*.avi=01;35:*.fli=01;35:*.flv=01;35:*.gl=01;35:*.dl=01;35:*.xcf=01;35:*.xwd=01;35:*.yuv=01;35:*.cgm=01;35:*.emf=01;35:*.ogv=01;35:*.ogx=01;35:*.aac=00;36:*.au=00;36:*.flac=00;36:*.m4a=00;36:*.mid=00;36:*.midi=00;36:*.mka=00;36:*.mp3=00;36:*.mpc=00;36:*.ogg=00;36:*.ra=00;36:*.wav=00;36:*.oga=00;36:*.opus=00;36:*.spx=00;36:*.xspf=00;36:'), ('GNOME_TERMINAL_SERVICE', ':1.227'), ('SSH_AGENT_LAUNCHER', 'gnome-keyring'), ('SSH_AUTH_SOCK', '/run/user/1000/keyring/ssh'), ('AMENT_PREFIX_PATH', '/home/lemon/freecadprojects/kerfus/ros2_ws/src/kerfus_nav/install/kerfus_nav:/opt/ros/humble'), ('ANTIGRAVITY_PROJECT_ID', 'default-cli-project'), ('SHELL', '/bin/bash'), ('ANTIGRAVITY_LS_ADDRESS', 'localhost:43907'), ('LC_NAME', 'pl_PL.UTF-8'), ('QT_ACCESSIBILITY', '1'), ('GDMSESSION', 'ubuntu'), ('LESSCLOSE', '/usr/bin/lesspipe %s %s'), ('LC_MEASUREMENT', 'pl_PL.UTF-8'), ('LC_IDENTIFICATION', 'pl_PL.UTF-8'), ('GIT_PAGER', 'cat'), ('QT_IM_MODULE', 'ibus'), ('ANTIGRAVITY_TRAJECTORY_ID', 'bc4b5ecf-83cd-4f4f-bc02-49776c0bb8ad'), ('PWD', '/home/lemon/freecadprojects/kerfus/ros2_ws/build/rf2o_laser_odometry'), ('LC_ALL', 'en_US.UTF-8'), ('XDG_CONFIG_DIRS', '/etc/xdg/xdg-ubuntu:/etc/xdg'), ('NVM_CD_FLAGS', ''), ('XDG_DATA_DIRS', '/usr/share/ubuntu:/usr/local/share/:/usr/share/:/var/lib/snapd/desktop'), ('PYTHONPATH', '/home/lemon/freecadprojects/kerfus/ros2_ws/src/kerfus_nav/build/kerfus_nav:/home/lemon/freecadprojects/kerfus/ros2_ws/src/kerfus_nav/install/kerfus_nav/lib/python3.10/site-packages:/opt/ros/humble/lib/python3.10/site-packages:/opt/ros/humble/local/lib/python3.10/dist-packages'), ('LC_NUMERIC', 'pl_PL.UTF-8'), ('LC_PAPER', 'pl_PL.UTF-8'), ('COLCON', '1'), ('MANPATH', '/home/lemon/.nvm/versions/node/v26.14.0/share/man:'), ('VTE_VERSION', '6800'), ('ANTIGRAVITY_CSRF_TOKEN', '703778c2-1da0-400e-b550-7819f9b275f8'), ('CMAKE_PREFIX_PATH', '/home/lemon/freecadprojects/kerfus/ros2_ws/src/kerfus_nav/install/kerfus_nav:/opt/ros/humble')]), 'shell': False}
+[40.680602] (rf2o_laser_odometry) StdoutLine: {'line': b'-- Install configuration: ""\n'}
+[40.681191] (rf2o_laser_odometry) StdoutLine: {'line': b'-- Execute custom install script\n'}
+[40.681716] (rf2o_laser_odometry) StdoutLine: {'line': b'-- Symlinking: /home/lemon/freecadprojects/kerfus/ros2_ws/install/rf2o_laser_odometry/lib/rf2o_laser_odometry/rf2o_laser_odometry_node\n'}
+[40.692289] (rf2o_laser_odometry) StdoutLine: {'line': b'-- Symlinking: /home/lemon/freecadprojects/kerfus/ros2_ws/install/rf2o_laser_odometry/share/rf2o_laser_odometry/launch/rf2o_laser_odometry.launch.py\n'}
+[40.701703] (rf2o_laser_odometry) StdoutLine: {'line': b'-- Symlinking: /home/lemon/freecadprojects/kerfus/ros2_ws/install/rf2o_laser_odometry/share/ament_index/resource_index/package_run_dependencies/rf2o_laser_odometry\n'}
+[40.711346] (rf2o_laser_odometry) StdoutLine: {'line': b'-- Symlinking: /home/lemon/freecadprojects/kerfus/ros2_ws/install/rf2o_laser_odometry/share/ament_index/resource_index/parent_prefix_path/rf2o_laser_odometry\n'}
+[40.721312] (rf2o_laser_odometry) StdoutLine: {'line': b'-- Symlinking: /home/lemon/freecadprojects/kerfus/ros2_ws/install/rf2o_laser_odometry/share/rf2o_laser_odometry/environment/ament_prefix_path.sh\n'}
+[40.732028] (rf2o_laser_odometry) StdoutLine: {'line': b'-- Symlinking: /home/lemon/freecadprojects/kerfus/ros2_ws/install/rf2o_laser_odometry/share/rf2o_laser_odometry/environment/ament_prefix_path.dsv\n'}
+[40.742187] (rf2o_laser_odometry) StdoutLine: {'line': b'-- Symlinking: /home/lemon/freecadprojects/kerfus/ros2_ws/install/rf2o_laser_odometry/share/rf2o_laser_odometry/environment/path.sh\n'}
+[40.752413] (rf2o_laser_odometry) StdoutLine: {'line': b'-- Symlinking: /home/lemon/freecadprojects/kerfus/ros2_ws/install/rf2o_laser_odometry/share/rf2o_laser_odometry/environment/path.dsv\n'}
+[40.754100] (-) TimerEvent: {}
+[40.762467] (rf2o_laser_odometry) StdoutLine: {'line': b'-- Symlinking: /home/lemon/freecadprojects/kerfus/ros2_ws/install/rf2o_laser_odometry/share/rf2o_laser_odometry/local_setup.bash\n'}
+[40.772233] (rf2o_laser_odometry) StdoutLine: {'line': b'-- Symlinking: /home/lemon/freecadprojects/kerfus/ros2_ws/install/rf2o_laser_odometry/share/rf2o_laser_odometry/local_setup.sh\n'}
+[40.782321] (rf2o_laser_odometry) StdoutLine: {'line': b'-- Symlinking: /home/lemon/freecadprojects/kerfus/ros2_ws/install/rf2o_laser_odometry/share/rf2o_laser_odometry/local_setup.zsh\n'}
+[40.792748] (rf2o_laser_odometry) StdoutLine: {'line': b'-- Symlinking: /home/lemon/freecadprojects/kerfus/ros2_ws/install/rf2o_laser_odometry/share/rf2o_laser_odometry/local_setup.dsv\n'}
+[40.802506] (rf2o_laser_odometry) StdoutLine: {'line': b'-- Symlinking: /home/lemon/freecadprojects/kerfus/ros2_ws/install/rf2o_laser_odometry/share/rf2o_laser_odometry/package.dsv\n'}
+[40.812612] (rf2o_laser_odometry) StdoutLine: {'line': b'-- Symlinking: /home/lemon/freecadprojects/kerfus/ros2_ws/install/rf2o_laser_odometry/share/ament_index/resource_index/packages/rf2o_laser_odometry\n'}
+[40.822624] (rf2o_laser_odometry) StdoutLine: {'line': b'-- Symlinking: /home/lemon/freecadprojects/kerfus/ros2_ws/install/rf2o_laser_odometry/share/rf2o_laser_odometry/cmake/rf2o_laser_odometryConfig.cmake\n'}
+[40.832509] (rf2o_laser_odometry) StdoutLine: {'line': b'-- Symlinking: /home/lemon/freecadprojects/kerfus/ros2_ws/install/rf2o_laser_odometry/share/rf2o_laser_odometry/cmake/rf2o_laser_odometryConfig-version.cmake\n'}
+[40.841937] (rf2o_laser_odometry) StdoutLine: {'line': b'-- Symlinking: /home/lemon/freecadprojects/kerfus/ros2_ws/install/rf2o_laser_odometry/share/rf2o_laser_odometry/package.xml\n'}
+[40.853117] (rf2o_laser_odometry) CommandEnded: {'returncode': 0}
+[40.854126] (-) TimerEvent: {}
+[40.867556] (rf2o_laser_odometry) JobEnded: {'identifier': 'rf2o_laser_odometry', 'rc': 0}
+[40.868339] (-) EventReactorShutdown: {}

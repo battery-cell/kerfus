@@ -3,7 +3,7 @@ import yaml
 
 from ament_index_python.packages import get_package_share_directory
 from launch import LaunchDescription
-from launch.actions import DeclareLaunchArgument, OpaqueFunction
+from launch.actions import DeclareLaunchArgument, OpaqueFunction, TimerAction
 from launch.conditions import IfCondition
 from launch.substitutions import Command, LaunchConfiguration
 from launch_ros.actions import Node
@@ -45,6 +45,12 @@ def _setup_hardware_nodes(context, *args, **kwargs):
         }],
     )
 
+    use_lidar_odom = (
+        LaunchConfiguration('use_lidar_odom').perform(context).strip().lower()
+        in ('true', '1', 'yes')
+    )
+    lidar_odom_freq = float(LaunchConfiguration('lidar_odom_freq').perform(context))
+
     diff_drive_node = Node(
         package='kerfus_nav',
         executable='serial_diff_drive',
@@ -56,6 +62,8 @@ def _setup_hardware_nodes(context, *args, **kwargs):
             'wheel_radius': wheel_radius,
             'wheel_separation': wheel_separation,
             'dry_run': ParameterValue(LaunchConfiguration('dry_run'), value_type=bool),
+            'publish_odom': not use_lidar_odom,
+            'publish_tf': not use_lidar_odom,
             'use_sim_time': False,
         }],
     )
@@ -75,7 +83,33 @@ def _setup_hardware_nodes(context, *args, **kwargs):
         }],
     )
 
-    return [robot_state_publisher, diff_drive_node, rplidar_node]
+    nodes = [robot_state_publisher, diff_drive_node, rplidar_node]
+
+    if use_lidar_odom:
+        rf2o_node = TimerAction(
+            period=2.0,
+            actions=[
+                Node(
+                    package='rf2o_laser_odometry',
+                    executable='rf2o_laser_odometry_node',
+                    name='rf2o_laser_odometry',
+                    output='screen',
+                    parameters=[{
+                        'laser_scan_topic': '/scan',
+                        'odom_topic': '/odom',
+                        'publish_tf': True,
+                        'base_frame_id': 'base_footprint',
+                        'odom_frame_id': 'odom',
+                        'init_pose_from_topic': '',
+                        'freq': lidar_odom_freq,
+                        'use_sim_time': False,
+                    }],
+                )
+            ],
+        )
+        nodes.append(rf2o_node)
+
+    return nodes
 
 
 def generate_launch_description():
@@ -87,5 +121,7 @@ def generate_launch_description():
         DeclareLaunchArgument('launch_lidar', default_value='true', description='Launch rplidar_ros node'),
         DeclareLaunchArgument('lidar_port', default_value='/dev/ttyUSB0', description='RPLIDAR USB port'),
         DeclareLaunchArgument('lidar_baudrate', default_value='115200', description='RPLIDAR baud rate (115200 A1/A2, 256000 A3/S1)'),
+        DeclareLaunchArgument('use_lidar_odom', default_value='true', description='Use rf2o_laser_odometry on /scan instead of wheel odometry'),
+        DeclareLaunchArgument('lidar_odom_freq', default_value='10.0', description='rf2o_laser_odometry update frequency in Hz (match /scan rate)'),
         OpaqueFunction(function=_setup_hardware_nodes),
     ])

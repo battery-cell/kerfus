@@ -1,0 +1,74 @@
+[0.179s] Invoking command in '/home/lemon/freecadprojects/kerfus/ros2_ws/build/rf2o_laser_odometry': CMAKE_PREFIX_PATH=/home/lemon/freecadprojects/kerfus/ros2_ws/src/kerfus_nav/install/kerfus_nav:/opt/ros/humble /usr/bin/cmake /home/lemon/freecadprojects/kerfus/ros2_ws/src/rf2o_laser_odometry -DAMENT_CMAKE_SYMLINK_INSTALL=1 -DCMAKE_INSTALL_PREFIX=/home/lemon/freecadprojects/kerfus/ros2_ws/install/rf2o_laser_odometry
+[0.266s] -- The C compiler identification is GNU 11.4.0
+[0.339s] -- The CXX compiler identification is GNU 11.4.0
+[0.348s] -- Detecting C compiler ABI info
+[0.406s] -- Detecting C compiler ABI info - done
+[0.410s] -- Check for working C compiler: /usr/bin/cc - skipped
+[0.410s] -- Detecting C compile features
+[0.411s] -- Detecting C compile features - done
+[0.414s] -- Detecting CXX compiler ABI info
+[0.475s] -- Detecting CXX compiler ABI info - done
+[0.485s] -- Check for working CXX compiler: /usr/bin/c++ - skipped
+[0.486s] -- Detecting CXX compile features
+[0.486s] -- Detecting CXX compile features - done
+[0.490s] -- Found ament_cmake: 1.3.15 (/opt/ros/humble/share/ament_cmake/cmake)
+[0.604s] -- Found Python3: /usr/bin/python3 (found version "3.10.12") found components: Interpreter 
+[0.662s] -- Override CMake install command with custom implementation using symlinks instead of copying resources
+[0.701s] -- Found rclcpp: 16.0.23 (/opt/ros/humble/share/rclcpp/cmake)
+[0.747s] -- Found rosidl_generator_c: 3.1.10 (/opt/ros/humble/share/rosidl_generator_c/cmake)
+[0.753s] -- Found rosidl_adapter: 3.1.10 (/opt/ros/humble/share/rosidl_adapter/cmake)
+[0.763s] -- Found rosidl_generator_cpp: 3.1.10 (/opt/ros/humble/share/rosidl_generator_cpp/cmake)
+[0.784s] -- Using all available rosidl_typesupport_c: rosidl_typesupport_fastrtps_c;rosidl_typesupport_introspection_c
+[0.805s] -- Using all available rosidl_typesupport_cpp: rosidl_typesupport_fastrtps_cpp;rosidl_typesupport_introspection_cpp
+[0.870s] -- Found rmw_implementation_cmake: 6.1.4 (/opt/ros/humble/share/rmw_implementation_cmake/cmake)
+[0.874s] -- Found rmw_fastrtps_cpp: 6.2.11 (/opt/ros/humble/share/rmw_fastrtps_cpp/cmake)
+[0.947s] -- Found OpenSSL: /usr/lib/x86_64-linux-gnu/libcrypto.so (found version "3.0.2")  
+[0.982s] -- Found FastRTPS: /opt/ros/humble/include  
+[1.018s] -- Using RMW implementation 'rmw_fastrtps_cpp' as default
+[1.027s] -- Looking for pthread.h
+[1.083s] -- Looking for pthread.h - found
+[1.083s] -- Performing Test CMAKE_HAVE_LIBC_PTHREAD
+[1.132s] -- Performing Test CMAKE_HAVE_LIBC_PTHREAD - Success
+[1.133s] -- Found Threads: TRUE  
+[1.185s] -- Found geometry_msgs: 4.9.2 (/opt/ros/humble/share/geometry_msgs/cmake)
+[1.200s] -- Found tf2_geometry_msgs: 0.25.24 (/opt/ros/humble/share/tf2_geometry_msgs/cmake)
+[1.213s] -- Found eigen3_cmake_module: 0.1.1 (/opt/ros/humble/share/eigen3_cmake_module/cmake)
+[1.214s] -- Found Eigen3: TRUE (found version "3.4.0") 
+[1.215s] -- Ensuring Eigen3 include directory is part of orocos-kdl CMake target
+[1.314s] -- Found sensor_msgs: 4.9.2 (/opt/ros/humble/share/sensor_msgs/cmake)
+[1.331s] -- Found nav_msgs: 4.9.2 (/opt/ros/humble/share/nav_msgs/cmake)
+[1.353s] -- Found Boost: /usr/lib/x86_64-linux-gnu/cmake/Boost-1.74.0/BoostConfig.cmake (found version "1.74.0")  
+[1.409s] -- Configuring done
+[1.420s] -- Generating done
+[1.424s] -- Build files have been written to: /home/lemon/freecadprojects/kerfus/ros2_ws/build/rf2o_laser_odometry
+[1.432s] Invoked command in '/home/lemon/freecadprojects/kerfus/ros2_ws/build/rf2o_laser_odometry' returned '0': CMAKE_PREFIX_PATH=/home/lemon/freecadprojects/kerfus/ros2_ws/src/kerfus_nav/install/kerfus_nav:/opt/ros/humble /usr/bin/cmake /home/lemon/freecadprojects/kerfus/ros2_ws/src/rf2o_laser_odometry -DAMENT_CMAKE_SYMLINK_INSTALL=1 -DCMAKE_INSTALL_PREFIX=/home/lemon/freecadprojects/kerfus/ros2_ws/install/rf2o_laser_odometry
+[1.433s] Invoking command in '/home/lemon/freecadprojects/kerfus/ros2_ws/build/rf2o_laser_odometry': CMAKE_PREFIX_PATH=/home/lemon/freecadprojects/kerfus/ros2_ws/src/kerfus_nav/install/kerfus_nav:/opt/ros/humble /usr/bin/cmake --build /home/lemon/freecadprojects/kerfus/ros2_ws/build/rf2o_laser_odometry -- -j4 -l4
+[1.477s] [ 20%] [32mBuilding CXX object CMakeFiles/rf2o_laser_odometry.dir/src/CLaserOdometry2D.cpp.o[0m
+[1.477s] [ 40%] [32mBuilding CXX object CMakeFiles/rf2o_laser_odometry_node.dir/src/CLaserOdometry2D.cpp.o[0m
+[1.477s] [ 60%] [32mBuilding CXX object CMakeFiles/rf2o_laser_odometry_node.dir/src/CLaserOdometry2DNode.cpp.o[0m
+[38.566s] [ 80%] [32m[1mLinking CXX executable rf2o_laser_odometry_node[0m
+[38.862s] [100%] [32m[1mLinking CXX static library librf2o_laser_odometry.a[0m
+[39.314s] [100%] Built target rf2o_laser_odometry
+[40.642s] [100%] Built target rf2o_laser_odometry_node
+[40.655s] Invoked command in '/home/lemon/freecadprojects/kerfus/ros2_ws/build/rf2o_laser_odometry' returned '0': CMAKE_PREFIX_PATH=/home/lemon/freecadprojects/kerfus/ros2_ws/src/kerfus_nav/install/kerfus_nav:/opt/ros/humble /usr/bin/cmake --build /home/lemon/freecadprojects/kerfus/ros2_ws/build/rf2o_laser_odometry -- -j4 -l4
+[40.666s] Invoking command in '/home/lemon/freecadprojects/kerfus/ros2_ws/build/rf2o_laser_odometry': CMAKE_PREFIX_PATH=/home/lemon/freecadprojects/kerfus/ros2_ws/src/kerfus_nav/install/kerfus_nav:/opt/ros/humble /usr/bin/cmake --install /home/lemon/freecadprojects/kerfus/ros2_ws/build/rf2o_laser_odometry
+[40.674s] -- Install configuration: ""
+[40.675s] -- Execute custom install script
+[40.675s] -- Symlinking: /home/lemon/freecadprojects/kerfus/ros2_ws/install/rf2o_laser_odometry/lib/rf2o_laser_odometry/rf2o_laser_odometry_node
+[40.686s] -- Symlinking: /home/lemon/freecadprojects/kerfus/ros2_ws/install/rf2o_laser_odometry/share/rf2o_laser_odometry/launch/rf2o_laser_odometry.launch.py
+[40.695s] -- Symlinking: /home/lemon/freecadprojects/kerfus/ros2_ws/install/rf2o_laser_odometry/share/ament_index/resource_index/package_run_dependencies/rf2o_laser_odometry
+[40.705s] -- Symlinking: /home/lemon/freecadprojects/kerfus/ros2_ws/install/rf2o_laser_odometry/share/ament_index/resource_index/parent_prefix_path/rf2o_laser_odometry
+[40.715s] -- Symlinking: /home/lemon/freecadprojects/kerfus/ros2_ws/install/rf2o_laser_odometry/share/rf2o_laser_odometry/environment/ament_prefix_path.sh
+[40.726s] -- Symlinking: /home/lemon/freecadprojects/kerfus/ros2_ws/install/rf2o_laser_odometry/share/rf2o_laser_odometry/environment/ament_prefix_path.dsv
+[40.736s] -- Symlinking: /home/lemon/freecadprojects/kerfus/ros2_ws/install/rf2o_laser_odometry/share/rf2o_laser_odometry/environment/path.sh
+[40.746s] -- Symlinking: /home/lemon/freecadprojects/kerfus/ros2_ws/install/rf2o_laser_odometry/share/rf2o_laser_odometry/environment/path.dsv
+[40.756s] -- Symlinking: /home/lemon/freecadprojects/kerfus/ros2_ws/install/rf2o_laser_odometry/share/rf2o_laser_odometry/local_setup.bash
+[40.766s] -- Symlinking: /home/lemon/freecadprojects/kerfus/ros2_ws/install/rf2o_laser_odometry/share/rf2o_laser_odometry/local_setup.sh
+[40.776s] -- Symlinking: /home/lemon/freecadprojects/kerfus/ros2_ws/install/rf2o_laser_odometry/share/rf2o_laser_odometry/local_setup.zsh
+[40.786s] -- Symlinking: /home/lemon/freecadprojects/kerfus/ros2_ws/install/rf2o_laser_odometry/share/rf2o_laser_odometry/local_setup.dsv
+[40.796s] -- Symlinking: /home/lemon/freecadprojects/kerfus/ros2_ws/install/rf2o_laser_odometry/share/rf2o_laser_odometry/package.dsv
+[40.806s] -- Symlinking: /home/lemon/freecadprojects/kerfus/ros2_ws/install/rf2o_laser_odometry/share/ament_index/resource_index/packages/rf2o_laser_odometry
+[40.816s] -- Symlinking: /home/lemon/freecadprojects/kerfus/ros2_ws/install/rf2o_laser_odometry/share/rf2o_laser_odometry/cmake/rf2o_laser_odometryConfig.cmake
+[40.826s] -- Symlinking: /home/lemon/freecadprojects/kerfus/ros2_ws/install/rf2o_laser_odometry/share/rf2o_laser_odometry/cmake/rf2o_laser_odometryConfig-version.cmake
+[40.835s] -- Symlinking: /home/lemon/freecadprojects/kerfus/ros2_ws/install/rf2o_laser_odometry/share/rf2o_laser_odometry/package.xml
+[40.847s] Invoked command in '/home/lemon/freecadprojects/kerfus/ros2_ws/build/rf2o_laser_odometry' returned '0': CMAKE_PREFIX_PATH=/home/lemon/freecadprojects/kerfus/ros2_ws/src/kerfus_nav/install/kerfus_nav:/opt/ros/humble /usr/bin/cmake --install /home/lemon/freecadprojects/kerfus/ros2_ws/build/rf2o_laser_odometry

@@ -19,6 +19,8 @@ def generate_launch_description():
     rviz_config = os.path.join(pkg_share, 'rviz', 'kerfus_nav.rviz')
 
     use_sim = LaunchConfiguration('use_sim')
+    use_lidar_odom = LaunchConfiguration('use_lidar_odom')
+    lidar_odom_freq = LaunchConfiguration('lidar_odom_freq')
     cad_file = LaunchConfiguration('cad_file')
     headless = LaunchConfiguration('headless')
     rviz = LaunchConfiguration('rviz')
@@ -52,7 +54,11 @@ def generate_launch_description():
     hw_launch = IncludeLaunchDescription(
         PythonLaunchDescriptionSource(os.path.join(pkg_share, 'launch', 'hardware.launch.py')),
         condition=UnlessCondition(use_sim),
-        launch_arguments={'cad_file': cad_file}.items(),
+        launch_arguments={
+            'cad_file': cad_file,
+            'use_lidar_odom': use_lidar_odom,
+            'lidar_odom_freq': lidar_odom_freq,
+        }.items(),
     )
 
     nav2_bringup = TimerAction(
@@ -141,6 +147,8 @@ def generate_launch_description():
         DeclareLaunchArgument('map', description='Full path to saved map .yaml file'),
         DeclareLaunchArgument('zones_file', default_value='', description='Optional semantic areas .zones.yaml (blank = auto-detect <map>.zones.yaml)'),
         DeclareLaunchArgument('use_sim', default_value='true', description='Use Gazebo simulation (false for real RPi4)'),
+        DeclareLaunchArgument('use_lidar_odom', default_value='true', description='Use rf2o_laser_odometry on /scan instead of wheel odometry (hardware mode)'),
+        DeclareLaunchArgument('lidar_odom_freq', default_value='10.0', description='rf2o_laser_odometry update frequency in Hz (match /scan rate)'),
         DeclareLaunchArgument('cad_file', default_value='', description='Optional FreeCAD (.FCStd) or .step assembly to import before launching'),
         DeclareLaunchArgument('headless', default_value='false', description='Run Gazebo without GUI'),
         DeclareLaunchArgument('rviz', default_value='true', description='Launch RViz2 visualization'),

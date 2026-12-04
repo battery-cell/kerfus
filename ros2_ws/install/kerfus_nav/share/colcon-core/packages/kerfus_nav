@@ -1,0 +1,1 @@
+gazebo_plugins:gazebo_ros:geometry_msgs:joint_state_publisher:nav2_bringup:nav2_map_server:nav2_msgs:nav2_simple_commander:nav_msgs:rclpy:robot_state_publisher:rviz2:sensor_msgs:slam_toolbox:std_msgs:teleop_twist_keyboard:tf2_ros:xacro
