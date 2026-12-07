@@ -12,6 +12,20 @@ Supported Speech-to-Text (STT) backends (auto-detected in order):
   4. `google`         — `SpeechRecognition` Google Web Speech API (online)
   5. `sphinx`         — `SpeechRecognition` PocketSphinx (offline)
   6. `none`           — Disabled (falls back to text / `/kerfus/voice_command` ROS topic)
+
+How this script works:
+1. Audio Capture & Utilities: Streams 16 kHz 16-bit mono PCM audio from `parec`,
+   `arecord`, or `sounddevice`, computes normalized RMS loudness, and packs raw
+   PCM into in-memory WAV containers when needed by an STT backend.
+2. Voice Activity Detection (`EnergyVAD`): Segments a continuous PCM stream into
+   complete spoken utterances using an adaptive background-noise floor, a short
+   pre-roll buffer, and a silence timeout.
+3. Multi-Backend STT (`SpeechRecognizer` + `ContinuousMicListener`): Auto-detects
+   the best installed STT engine, converts captured utterances into transcripts
+   (either push-to-talk or on a background listener thread), and passes transcripts
+   to caller callbacks.
+4. Spoken Feedback (`TextToSpeech`): Announces robot replies asynchronously using
+   `spd-say`, `espeak-ng`, `espeak`, or `pyttsx3` without blocking the caller.
 """
 
 from collections import deque
@@ -29,13 +43,16 @@ from typing import Callable, Dict, List, Optional, Tuple
 import numpy as np
 
 
-SAMPLE_RATE = 16000
-SAMPLE_WIDTH = 2  # 16-bit signed PCM
-CHANNELS = 1
+# --- Audio Format Constants & Low-Level PCM Helpers ---
+
+SAMPLE_RATE = 16000  # 16 kHz standard rate expected by Vosk and Whisper
+SAMPLE_WIDTH = 2     # 16-bit signed little-endian PCM (2 bytes per sample)
+CHANNELS = 1         # Mono microphone capture
 
 
 def pcm16_to_wav_bytes(pcm_bytes: bytes, sample_rate: int = SAMPLE_RATE) -> bytes:
-    """Wrap raw 16-bit mono little-endian PCM bytes in a WAV container."""
+    """Wrap raw 16-bit mono little-endian PCM bytes in an in-memory RIFF/WAV container."""
+    # `wave.open` writes the 44-byte RIFF/fmt/data WAV header followed by the PCM payload.
     buf = io.BytesIO()
     with wave.open(buf, 'wb') as wf:
         wf.setnchannels(CHANNELS)
@@ -49,14 +66,17 @@ def pcm_rms(pcm_bytes: bytes) -> float:
     """Compute normalized RMS energy (0.0 .. 1.0) of 16-bit signed PCM audio."""
     if not pcm_bytes:
         return 0.0
+    # Convert signed int16 samples (-32768..32767) to float32 before squaring to prevent int16 overflow.
     arr = np.frombuffer(pcm_bytes, dtype=np.int16).astype(np.float32)
     if arr.size == 0:
         return 0.0
     return float(np.sqrt(np.mean(arr * arr)) / 32768.0)
 
 
+# --- Backend & Audio-Tool Discovery ---
+
 def find_vosk_model(explicit_path: str = '') -> Optional[str]:
-    """Locate a downloaded Vosk model directory if present."""
+    """Locate a downloaded Vosk model directory by checking explicit, env, and default paths."""
     candidates: List[str] = []
     if explicit_path:
         candidates.append(os.path.abspath(os.path.expanduser(explicit_path)))
@@ -81,6 +101,7 @@ def find_vosk_model(explicit_path: str = '') -> Optional[str]:
         except OSError:
             pass
 
+    # Valid unpacked Vosk models contain acoustic/config subfolders (`am/`, `conf/`) or `final.mdl`.
     for path in candidates:
         if os.path.isdir(path) and (
             os.path.isdir(os.path.join(path, 'am'))
@@ -92,10 +113,10 @@ def find_vosk_model(explicit_path: str = '') -> Optional[str]:
 
 
 def detect_available_backends(vosk_model_path: str = '') -> Dict[str, Tuple[bool, str]]:
-    """Probe installed Python STT backends and report `(available, detail)`."""
+    """Probe installed Python STT backends and report `(available, detail)` for each."""
     results: Dict[str, Tuple[bool, str]] = {}
 
-    # 1. Vosk
+    # 1. Vosk (requires both the Python package and an unpacked model directory)
     try:
         import vosk  # noqa: F401
         model_dir = find_vosk_model(vosk_model_path)
@@ -123,7 +144,7 @@ def detect_available_backends(vosk_model_path: str = '') -> Dict[str, Tuple[bool
     except ImportError:
         results['whisper'] = (False, 'not installed (`pip install openai-whisper`)')
 
-    # 4. SpeechRecognition (Google + PocketSphinx)
+    # 4. SpeechRecognition (Google online + PocketSphinx offline)
     try:
         import speech_recognition  # noqa: F401
         results['google'] = (True, 'ready (SpeechRecognition + Google Web Speech API)')
@@ -140,6 +161,7 @@ def detect_available_backends(vosk_model_path: str = '') -> Dict[str, Tuple[bool
 
 
 def install_instructions() -> str:
+    """Return a human-friendly setup message when no STT backend is installed."""
     return (
         'No microphone STT backend is currently installed. Install ANY ONE of these:\n'
         '  1) Offline (recommended for RPi4 & desktop):  pip install vosk\n'
@@ -155,7 +177,8 @@ def detect_audio_capture_tool() -> Optional[str]:
     # Prefer PulseAudio/PipeWire `parec` on desktop (respects default mic),
     # then ALSA `arecord` (works headless on Raspberry Pi 4), then `sounddevice`.
     if shutil.which('parec'):
-        # Check if PulseAudio/PipeWire daemon is actually reachable
+        # Verify the PulseAudio/PipeWire daemon is reachable before choosing `parec`
+        # (headless SSH / container environments often have the binary installed without a running server).
         if shutil.which('pactl'):
             try:
                 proc = subprocess.run(
@@ -176,16 +199,20 @@ def detect_audio_capture_tool() -> Optional[str]:
         return 'sounddevice'
     except ImportError:
         pass
+    # Last resort: use `parec` even if `pactl` wasn't installed to probe it.
     if shutil.which('parec'):
         return 'parec'
     return None
 
 
+# --- Voice Activity Detection (Energy-Based VAD) ---
+
 class EnergyVAD:
     """Pure-Python/NumPy adaptive energy Voice Activity Detector.
 
-    Feeds fixed-size 16-bit mono PCM chunks and yields complete speech
-    utterances whenever speech starts and is followed by `silence_sec` of quiet.
+    Implements a two-state machine (`idle` <-> `in_speech`) over fixed-size
+    16-bit mono PCM chunks and yields a complete speech utterance whenever
+    speech starts and is followed by `silence_sec` of quiet (or hits `max_utterance_sec`).
     """
 
     def __init__(
@@ -199,6 +226,7 @@ class EnergyVAD:
         max_utterance_sec: float = 10.0,
         pre_roll_sec: float = 0.30,
     ):
+        """Initialize timing thresholds, pre-roll ring buffer, and ambient noise floor."""
         self.sample_rate = sample_rate
         self.chunk_ms = chunk_ms
         self.base_threshold = float(energy_threshold)
@@ -206,6 +234,7 @@ class EnergyVAD:
         self.silence_chunks = max(1, int(round(silence_sec * 1000.0 / chunk_ms)))
         self.min_speech_chunks = max(1, int(round(min_speech_sec * 1000.0 / chunk_ms)))
         self.max_chunks = max(2, int(round(max_utterance_sec * 1000.0 / chunk_ms)))
+        # Keep a short rolling history while idle so the first consonant of a word isn't clipped.
         self.pre_roll: deque = deque(maxlen=max(1, int(round(pre_roll_sec * 1000.0 / chunk_ms))))
 
         self.noise_floor = self.base_threshold * 0.4
@@ -216,11 +245,14 @@ class EnergyVAD:
 
     @property
     def active_threshold(self) -> float:
+        """Current RMS speech-trigger threshold (floor-clamped at `base_threshold`)."""
         if not self.adaptive:
             return self.base_threshold
+        # Require speech to stand out clearly (2.8x) above the estimated room noise floor.
         return max(self.base_threshold, self.noise_floor * 2.8)
 
     def reset(self):
+        """Clear any in-progress utterance and return to the idle listening state."""
         self._in_speech = False
         self._speech_chunks = 0
         self._quiet_chunks = 0
@@ -228,10 +260,11 @@ class EnergyVAD:
         self.pre_roll.clear()
 
     def process_chunk(self, pcm_chunk: bytes) -> Optional[bytes]:
-        """Feed one PCM chunk; return complete utterance PCM bytes when finished."""
+        """Feed one PCM chunk; return complete utterance PCM bytes when speech finishes."""
         rms = pcm_rms(pcm_chunk)
         thresh = self.active_threshold
 
+        # State 1: IDLE — buffer pre-roll audio and wait for RMS energy to cross the trigger threshold.
         if not self._in_speech:
             self.pre_roll.append(pcm_chunk)
             if rms >= thresh:
@@ -240,11 +273,13 @@ class EnergyVAD:
                 self._quiet_chunks = 0
                 self._buffer = list(self.pre_roll)
             else:
-                # Slowly track ambient room noise when idle
+                # Slowly track ambient room noise via an exponential moving average while quiet.
                 if self.adaptive:
                     self.noise_floor = 0.96 * self.noise_floor + 0.04 * rms
             return None
 
+        # State 2: IN_SPEECH — keep recording with 0.75x hysteresis so brief dips between words
+        # don't prematurely end the utterance.
         self._buffer.append(pcm_chunk)
         if rms >= thresh * 0.75:
             self._speech_chunks += 1
@@ -256,6 +291,7 @@ class EnergyVAD:
         reached_max = len(self._buffer) >= self.max_chunks
 
         if reached_silence or reached_max:
+            # Discard very short spikes (clicks, coughs, bumps) below `min_speech_chunks`.
             utterance = b''.join(self._buffer) if self._speech_chunks >= self.min_speech_chunks else None
             self._in_speech = False
             self._speech_chunks = 0
@@ -267,8 +303,10 @@ class EnergyVAD:
         return None
 
 
+# --- Speech-to-Text Engine (Multi-Backend Fallback) ---
+
 class SpeechRecognizer:
-    """Unified Speech-to-Text recognizer supporting multiple backends."""
+    """Unified Speech-to-Text recognizer supporting multiple offline and online backends."""
 
     def __init__(
         self,
@@ -280,6 +318,7 @@ class SpeechRecognizer:
         energy_threshold: float = 0.015,
         logger: Optional[Callable[[str], None]] = None,
     ):
+        """Configure and initialize the requested (or auto-detected) STT backend."""
         self.requested_backend = (backend or 'auto').strip().lower()
         self.vosk_model_path = vosk_model_path
         self.whisper_model_name = whisper_model or 'tiny.en'
@@ -297,11 +336,13 @@ class SpeechRecognizer:
         self._init_backend()
 
     def _init_backend(self):
+        """Try candidate STT backends in priority order until one initializes cleanly."""
         if self.requested_backend in ('none', 'off', 'disabled', 'text'):
             self.active_backend = 'none'
             return
 
         available = detect_available_backends(self.vosk_model_path)
+        # In `auto` mode, prefer fast offline engines first before falling back to online APIs.
         order = (
             ['vosk', 'faster_whisper', 'whisper', 'google', 'sphinx']
             if self.requested_backend == 'auto'
@@ -317,7 +358,7 @@ class SpeechRecognizer:
             try:
                 if name == 'vosk':
                     import vosk
-                    vosk.SetLogLevel(-1)
+                    vosk.SetLogLevel(-1)  # Silence verbose Kaldi startup logs
                     model_dir = find_vosk_model(self.vosk_model_path)
                     self._vosk_model = vosk.Model(model_dir)
                 elif name == 'faster_whisper':
@@ -341,18 +382,20 @@ class SpeechRecognizer:
 
     @property
     def is_ready(self) -> bool:
+        """Return True if an STT backend was successfully loaded."""
         return self.active_backend != 'none'
 
     def set_vocabulary_hints(self, phrases: List[str]):
-        """Provide zone names/aliases to guide recognition where supported."""
+        """Provide zone names/aliases to bias recognition on backends that support prompts."""
         cleaned = [p.strip().lower() for p in phrases if p and p.strip()]
         self._grammar_phrases = sorted(set(cleaned))
 
     def transcribe_pcm16(self, pcm_bytes: bytes, sample_rate: int = SAMPLE_RATE) -> str:
-        """Transcribe a single 16-bit mono PCM utterance into text."""
+        """Transcribe a single 16-bit mono PCM utterance into plain text."""
         if not pcm_bytes or not self.is_ready:
             return ''
 
+        # Vosk consumes raw 16-bit PCM bytes directly.
         if self.active_backend == 'vosk':
             import vosk
             rec = vosk.KaldiRecognizer(self._vosk_model, sample_rate)
@@ -360,6 +403,7 @@ class SpeechRecognizer:
             res = json.loads(rec.FinalResult() or '{}')
             return str(res.get('text', '')).strip()
 
+        # Whisper engines expect normalized float32 waveforms in [-1.0, 1.0].
         if self.active_backend == 'faster_whisper':
             audio_f32 = np.frombuffer(pcm_bytes, dtype=np.int16).astype(np.float32) / 32768.0
             prompt = (
@@ -384,6 +428,7 @@ class SpeechRecognizer:
             )
             return str(res.get('text', '')).strip()
 
+        # SpeechRecognition expects a WAV file stream, so wrap the PCM bytes in memory.
         if self.active_backend in ('google', 'sphinx'):
             import speech_recognition as sr
             wav_bytes = pcm16_to_wav_bytes(pcm_bytes, sample_rate=sample_rate)
@@ -434,6 +479,7 @@ class SpeechRecognizer:
                     if utt is not None:
                         return utt
             else:
+                # Fallback when using `sounddevice`: record a fixed window synchronously.
                 import sounddevice as sd
                 frames = int(SAMPLE_RATE * max_seconds)
                 rec = sd.rec(frames, samplerate=SAMPLE_RATE, channels=1, dtype='int16')
@@ -449,6 +495,7 @@ class SpeechRecognizer:
         return b''.join(collected)
 
     def _spawn_capture_process(self, tool: str) -> Optional[subprocess.Popen]:
+        """Spawn a `parec` or `arecord` subprocess streaming raw 16 kHz mono s16le PCM to stdout."""
         if tool == 'parec':
             cmd = [
                 'parec',
@@ -479,8 +526,10 @@ class SpeechRecognizer:
         return None
 
 
+# --- Continuous Background Microphone Listener ---
+
 class ContinuousMicListener:
-    """Background microphone listener using VAD + SpeechRecognizer."""
+    """Background daemon thread that pairs `EnergyVAD` with `SpeechRecognizer`."""
 
     def __init__(
         self,
@@ -490,6 +539,7 @@ class ContinuousMicListener:
         silence_sec: float = 0.85,
         energy_threshold: float = 0.015,
     ):
+        """Initialize callbacks and VAD parameters for continuous listening."""
         self.recognizer = recognizer
         self.on_transcript = on_transcript
         self.on_error = on_error or (lambda _msg: None)
@@ -501,6 +551,7 @@ class ContinuousMicListener:
         self._proc: Optional[subprocess.Popen] = None
 
     def start(self) -> bool:
+        """Start the background capture thread; return False if STT or mic capture is unavailable."""
         if not self.recognizer.is_ready:
             return False
         tool = detect_audio_capture_tool()
@@ -515,6 +566,7 @@ class ContinuousMicListener:
         return True
 
     def stop(self):
+        """Signal the listener thread to exit and terminate any running capture subprocess."""
         self._stop_event.set()
         if self._proc is not None:
             try:
@@ -525,6 +577,7 @@ class ContinuousMicListener:
             self._thread.join(timeout=2.0)
 
     def _run_loop(self, tool: str):
+        """Read 50 ms PCM chunks from the capture tool, segment via VAD, and transcribe utterances."""
         chunk_ms = 50
         chunk_bytes = int(SAMPLE_RATE * (chunk_ms / 1000.0)) * SAMPLE_WIDTH
         vad = EnergyVAD(
@@ -565,6 +618,7 @@ class ContinuousMicListener:
             self._proc = None
 
     def _run_sounddevice(self, vad: EnergyVAD, chunk_ms: int):
+        """Stream microphone blocks using `sounddevice.RawInputStream` instead of a CLI subprocess."""
         import sounddevice as sd
         blocksize = int(SAMPLE_RATE * (chunk_ms / 1000.0))
         with sd.RawInputStream(
@@ -580,6 +634,7 @@ class ContinuousMicListener:
                     self._handle_utterance(utterance)
 
     def _handle_utterance(self, pcm_bytes: bytes):
+        """Transcribe a completed VAD utterance and forward non-empty text to `on_transcript`."""
         try:
             text = self.recognizer.transcribe_pcm16(pcm_bytes)
             if text:
@@ -588,16 +643,21 @@ class ContinuousMicListener:
             self.on_error(f'Transcription error: {exc}')
 
 
+# --- Text-to-Speech Feedback ---
+
 class TextToSpeech:
     """Lightweight non-blocking speech feedback using Linux TTS tools."""
 
     def __init__(self, enabled: bool = True):
+        """Detect an available TTS backend and initialize serialization state."""
         self.enabled = bool(enabled)
         self._tool = self._detect_tool()
+        # Lock ensures rapid back-to-back replies are spoken sequentially instead of overlapping.
         self._lock = threading.Lock()
 
     @staticmethod
     def _detect_tool() -> Optional[str]:
+        """Return the first available TTS CLI binary or Python library, or None."""
         for cmd in ('spd-say', 'espeak-ng', 'espeak'):
             if shutil.which(cmd):
                 return cmd
@@ -609,14 +669,17 @@ class TextToSpeech:
 
     @property
     def available(self) -> bool:
+        """Return True if a usable TTS engine was found on this machine."""
         return self._tool is not None
 
     def speak(self, text: str):
+        """Speak `text` asynchronously on a daemon thread (no-op if disabled or unavailable)."""
         if not self.enabled or not self._tool or not text:
             return
         threading.Thread(target=self._speak_sync, args=(text,), daemon=True).start()
 
     def _speak_sync(self, text: str):
+        """Invoke the chosen TTS backend while holding `_lock` to prevent overlapping audio."""
         with self._lock:
             try:
                 if self._tool == 'spd-say':
@@ -644,8 +707,10 @@ class TextToSpeech:
                 pass
 
 
+# --- Debugging Helpers ---
+
 def save_pcm_to_tempfile(pcm_bytes: bytes) -> str:
-    """Helper to write PCM audio to a temporary WAV file (useful for debugging)."""
+    """Write raw PCM audio to a temporary WAV file and return its path (useful for debugging)."""
     fd, path = tempfile.mkstemp(prefix='kerfus_voice_', suffix='.wav')
     os.close(fd)
     with open(path, 'wb') as f:

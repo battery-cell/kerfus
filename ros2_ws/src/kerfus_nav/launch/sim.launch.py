@@ -1,3 +1,26 @@
+"""Launch Kerfus inside Gazebo Classic simulation.
+
+How this script works:
+  1. If ``cad_file`` is provided, imports the CAD assembly first (via
+     ``OpaqueFunction``) so STL meshes and ``urdf/cad_geometry.xacro`` are
+     updated before xacro expands the robot model.
+  2. Adds the parent of ``kerfus_nav``'s share directory to
+     ``GAZEBO_MODEL_PATH`` so Gazebo Classic 11 can resolve
+     ``package://kerfus_nav/meshes/*.stl`` URIs.
+  3. Starts Gazebo physics (``gzserver``) and, unless ``headless:=true``, the
+     Gazebo GUI (``gzclient``).
+  4. Runs ``robot_state_publisher`` with ``use_sim:=true`` (enabling simulated
+     diff-drive and LiDAR plugins) and spawns the robot via ``spawn_entity.py``.
+
+Launch arguments:
+  cad_file  Optional .FCStd or .step assembly to import before spawning.
+  world     Path to the Gazebo ``.world`` file (default: ``kerfus_arena.world``).
+  headless  Run ``gzserver`` without the Gazebo GUI (default: ``false``).
+  x_pose    Initial X spawn position in meters (default: ``0.0``).
+  y_pose    Initial Y spawn position in meters (default: ``0.0``).
+  yaw_pose  Initial yaw orientation in radians (default: ``0.0``).
+"""
+
 import os
 
 from ament_index_python.packages import get_package_share_directory
@@ -15,7 +38,11 @@ from launch_ros.actions import Node
 from launch_ros.parameter_descriptions import ParameterValue
 
 
+# --- Pre-Launch CAD Import Hook ---
+
+
 def _maybe_import_cad(context, *args, **kwargs):
+    """Run ``import_assembly()`` before xacro expands URDF if ``cad_file`` was passed."""
     cad_file = LaunchConfiguration('cad_file').perform(context).strip()
     if cad_file:
         from kerfus_nav.import_cad import import_assembly
@@ -23,7 +50,12 @@ def _maybe_import_cad(context, *args, **kwargs):
     return []
 
 
+# --- Launch Description ---
+
+
 def generate_launch_description():
+    """Build the Gazebo simulation launch description for Kerfus."""
+    # --- Paths and Launch Configurations ---
     pkg_share = get_package_share_directory('kerfus_nav')
     gazebo_ros_share = get_package_share_directory('gazebo_ros')
 
@@ -36,12 +68,14 @@ def generate_launch_description():
     y_pose = LaunchConfiguration('y_pose')
     yaw_pose = LaunchConfiguration('yaw_pose')
 
+    # --- Gazebo Environment and Robot Description ---
     # Ensure Gazebo Classic 11 can resolve package://kerfus_nav/meshes/*.stl
     set_gazebo_model_path = AppendEnvironmentVariable(
         name='GAZEBO_MODEL_PATH',
         value=os.path.dirname(pkg_share),
     )
 
+    # Expand URDF with use_sim:=true so Gazebo diff-drive & laser plugins are included
     robot_description = ParameterValue(
         Command(['xacro ', xacro_file, ' use_sim:=true']),
         value_type=str,
@@ -57,6 +91,7 @@ def generate_launch_description():
         }],
     )
 
+    # --- Gazebo Simulator and Robot Spawner ---
     gzserver = IncludeLaunchDescription(
         PythonLaunchDescriptionSource(
             os.path.join(gazebo_ros_share, 'launch', 'gzserver.launch.py')
@@ -71,6 +106,7 @@ def generate_launch_description():
         condition=UnlessCondition(headless),
     )
 
+    # Spawn 1 cm above the floor (z=0.01) so the wheels settle cleanly onto the ground plane
     spawn_kerfus = Node(
         package='gazebo_ros',
         executable='spawn_entity.py',
@@ -85,6 +121,7 @@ def generate_launch_description():
         output='screen',
     )
 
+    # --- Launch Arguments and Action List ---
     return LaunchDescription([
         DeclareLaunchArgument('cad_file', default_value='', description='Optional FreeCAD (.FCStd) or .step assembly to import before launching'),
         DeclareLaunchArgument('world', default_value=default_world, description='Gazebo world file'),

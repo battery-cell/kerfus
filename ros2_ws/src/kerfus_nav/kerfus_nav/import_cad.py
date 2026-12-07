@@ -1,11 +1,26 @@
 #!/usr/bin/env python3
 """FreeCAD (.FCStd) and STEP (.step/.stp) assembly importer for Kerfus.
 
-Reads a FreeCAD assembly file, STEP assembly file, or folder of CAD files,
-extracts all assembly sub-parts with their hierarchical placements, measures
-exact chassis/wheel/LiDAR dimensions, exports scaled STL meshes (meters),
-generates urdf/cad_geometry.xacro + config/cad_metadata.yaml, and keeps
-Nav2's costmap footprint synchronized with the CAD model.
+How this script works:
+  1. Loads 3D parts and their hierarchical placements from a FreeCAD assembly
+     (.FCStd), a STEP assembly (.step/.stp), or a folder of CAD files.
+  2. Auto-detects CAD units (millimeters vs. meters) from the overall assembly
+     bounding box and scales everything into ROS meters.
+  3. Classifies each sub-part by label into chassis, wheel, lidar, helper_plate
+     (skipped template), or extra visual sub-part.
+  4. Measures exact chassis dimensions, wheel radius/width/track separation,
+     ground clearance, and LiDAR optical scan plane position, and exports
+     tessellated STL meshes to ``meshes/`` and ``meshes/parts/``.
+  5. Generates ``urdf/cad_geometry.xacro`` and ``config/cad_metadata.yaml``,
+     synchronizes the Nav2 costmap footprint in ``config/nav2_params.yaml``,
+     and mirrors the outputs into the installed ROS 2 share directory so
+     changes take effect immediately without running ``colcon build``.
+
+CLI arguments:
+  cad_path          Path to .FCStd file, .step/.stp file, or CAD directory.
+  --pkg-root        Override the kerfus_nav package root directory.
+  --scale           Override unit scale factor (default: auto mm -> m).
+  --no-nav2-update  Skip updating the footprint polygon in nav2_params.yaml.
 
 Usage:
   ros2 run kerfus_nav import_cad /path/to/Kerfus_corpus.FCStd
@@ -24,6 +39,7 @@ import tempfile
 import xml.etree.ElementTree as ET
 import zipfile
 
+# System FreeCAD Python bindings live outside standard ROS/venv site-packages.
 for _fc_path in (
     '/usr/lib/freecad/lib',
     '/usr/lib/freecad-python3/lib',
@@ -37,12 +53,18 @@ import MeshPart
 import Part
 import yaml
 
+# Some headless FreeCAD builds omit the STEP `Import` module; load_step_assembly
+# falls back to Part.Shape.read() when FCImport is None.
 try:
     import Import as FCImport
 except ImportError:
     FCImport = None
 
 
+# --- FreeCAD Object Filtering ---
+
+# Non-solid helper objects and intermediate PartDesign features to ignore during
+# tree traversal (final PartDesign geometry is already baked into its Body).
 SKIP_TYPES = {
     'App::Origin',
     'App::Line',
@@ -68,12 +90,20 @@ SKIP_TYPES = {
 }
 
 
+# --- Naming, Role Classification, and Material Helpers ---
+
+
 def slugify(text: str) -> str:
+    """Convert a FreeCAD label into a lowercase alphanumeric_underscore identifier."""
     s = re.sub(r'[^a-zA-Z0-9]+', '_', text.strip().lower()).strip('_')
     return s or 'part'
 
 
 def classify_role(label: str) -> str:
+    """Classify a CAD component into a robot role using its English/Polish label.
+
+    Returns one of: 'wheel', 'lidar', 'chassis', 'helper_plate', or 'extra'.
+    """
     low = label.lower()
     if re.search(r'(wheel|kolo|koło|tire|tyre)', low):
         return 'wheel'
@@ -87,7 +117,7 @@ def classify_role(label: str) -> str:
 
 
 def guess_material(label: str) -> tuple:
-    """Return (urdf_material_name, gazebo_material_name)."""
+    """Guess a visual color pair ``(urdf_material_name, gazebo_material_name)`` from a part label."""
     low = label.lower()
     if re.search(r'(motor|getriebe|gear|servo)', low):
         return 'kerfus_metal', 'Gazebo/Grey'
@@ -102,7 +132,11 @@ def guess_material(label: str) -> tuple:
     return 'kerfus_white', 'Gazebo/White'
 
 
+# --- Geometry and Placement Helpers ---
+
+
 def placement_from_xml(prop_elem) -> FreeCAD.Placement:
+    """Parse a FreeCAD Document.xml ``<PropertyPlacement>`` into a ``FreeCAD.Placement``."""
     p = prop_elem.find('PropertyPlacement')
     if p is None:
         return FreeCAD.Placement()
@@ -121,6 +155,7 @@ def placement_from_xml(prop_elem) -> FreeCAD.Placement:
 
 
 def bbox_signature(shape: Part.Shape, tol: float = 0.5) -> tuple:
+    """Quantize a shape's bounding box onto a ``tol``-wide grid to deduplicate identical placements."""
     b = shape.BoundBox
     return (
         round(b.XMin / tol),
@@ -132,10 +167,18 @@ def bbox_signature(shape: Part.Shape, tol: float = 0.5) -> tuple:
     )
 
 
+# --- CAD Assembly Loaders (.FCStd and .step/.stp) ---
+
+
 def load_fcstd_assembly(fcstd_path: str) -> list:
     """Extract logical components from a FreeCAD .FCStd assembly (0.21 & 1.0 compatible).
 
-    Returns list of dicts: [{'name': str, 'label': str, 'shape': Part.Shape}, ...]
+    Reads ``Document.xml`` and embedded ``.brp`` (BREP) files directly from the
+    .FCStd zip archive rather than calling ``FreeCAD.openDocument()``, which
+    avoids GUI dependencies and version-specific recompute failures across
+    FreeCAD 0.21 and 1.0 assemblies.
+
+    Returns list of dicts: ``[{'name': str, 'label': str, 'shape': Part.Shape}, ...]``
     with shapes already placed in the assembly root coordinate frame.
     """
     components = []
@@ -143,6 +186,8 @@ def load_fcstd_assembly(fcstd_path: str) -> list:
         brp_files = set(z.namelist())
         root = ET.fromstring(z.read('Document.xml'))
 
+        # First pass: read every document object's type, label, group children,
+        # placement, BREP filename, and App::Link target from Document.xml.
         types = {
             o.attrib['name']: o.attrib['type']
             for o in root.findall('.//Objects/Object')
@@ -185,6 +230,7 @@ def load_fcstd_assembly(fcstd_path: str) -> list:
             shape_cache = {}
 
             def read_brp(brp_name: str):
+                """Load and cache a BREP shape from the archive, returning a fresh copy."""
                 if brp_name not in brp_files:
                     return None
                 if brp_name in shape_cache:
@@ -200,6 +246,7 @@ def load_fcstd_assembly(fcstd_path: str) -> list:
                 return sh.copy()
 
             def collect_shapes(obj_name: str, ancestor_pl: FreeCAD.Placement) -> list:
+                """Recursively collect BREP shapes under ``obj_name`` in assembly root frame."""
                 o = objs.get(obj_name)
                 if not o or o['type'] in SKIP_TYPES:
                     return []
@@ -257,6 +304,8 @@ def load_fcstd_assembly(fcstd_path: str) -> list:
                     continue
                 ordered_roots.append((n, FreeCAD.Placement()))
 
+            # Deduplicate components that occupy the exact same bounding box
+            # (e.g., an original body referenced again by a link at the same pose).
             seen_sigs = set()
             for comp_name, parent_pl in ordered_roots:
                 o = objs[comp_name]
@@ -280,7 +329,12 @@ def load_fcstd_assembly(fcstd_path: str) -> list:
 
 
 def load_step_assembly(step_path: str) -> list:
-    """Extract named components from a .step/.stp assembly using FreeCAD's STEP importer."""
+    """Extract named components from a .step/.stp assembly using FreeCAD's STEP importer.
+
+    Uses ``FCImport.insert`` when available to preserve sub-part labels and
+    transforms; falls back to reading the entire file as a single ``Part.Shape``
+    if the importer is unavailable or finds no named sub-parts.
+    """
     components = []
     if FCImport is not None:
         doc = FreeCAD.newDocument('step_import_tmp')
@@ -294,6 +348,7 @@ def load_step_assembly(step_path: str) -> list:
                         children_set.add(c.Name)
 
             def gather_part_shapes(obj, ancestor_pl: FreeCAD.Placement) -> list:
+                """Recursively gather shapes under a STEP document object in global frame."""
                 if hasattr(obj, 'Group') and obj.Group:
                     next_pl = ancestor_pl.multiply(obj.Placement)
                     res = []
@@ -344,6 +399,7 @@ def load_step_assembly(step_path: str) -> list:
 
 
 def load_cad_input(input_path: str) -> list:
+    """Load components from a single .FCStd/.step/.stp file or all CAD files in a directory."""
     input_path = os.path.abspath(os.path.expanduser(input_path))
     if os.path.isdir(input_path):
         comps = []
@@ -366,8 +422,16 @@ def load_cad_input(input_path: str) -> list:
     raise ValueError(f'Unsupported CAD file format: {input_path} (expected .FCStd, .step, .stp, or directory)')
 
 
+# --- Mesh Tessellation and STL Export ---
+
+
 def shape_to_scaled_mesh(shape: Part.Shape, scale: float, linear_deflection_m: float = 0.002):
-    """Tessellate BREP in native units (avoiding NURBS scaling bloat) then scale the triangle mesh."""
+    """Tessellate a BREP in native units (avoiding NURBS scaling bloat) then scale the triangle mesh.
+
+    ``linear_deflection_m`` is specified in meters and converted to native CAD
+    units so mesh detail stays consistent regardless of whether the CAD file is
+    in millimeters or meters.
+    """
     deflection_native = max(1e-5, linear_deflection_m / scale)
     mesh = MeshPart.meshFromShape(
         Shape=shape,
@@ -388,6 +452,10 @@ def write_stl(
     translate_m: tuple = None,
     linear_deflection: float = 0.002,
 ):
+    """Export a FreeCAD shape as a scaled (and optionally recentered) STL mesh.
+
+    Returns ``(facet_count, mesh_bound_box)`` in output meters.
+    """
     os.makedirs(os.path.dirname(out_path), exist_ok=True)
     mesh = shape_to_scaled_mesh(shape, scale, linear_deflection)
     if translate_m is not None:
@@ -398,7 +466,11 @@ def write_stl(
     return mesh.CountFacets, mesh.BoundBox
 
 
+# --- Package Detection and Nav2 Config Sync ---
+
+
 def detect_pkg_root() -> str:
+    """Locate the ``kerfus_nav`` package root, preferring the editable source tree."""
     # Prefer source directory if running in a symlink-installed workspace so edits persist cleanly
     here = os.path.abspath(__file__)
     # .../ros2_ws/src/kerfus_nav/kerfus_nav/import_cad.py -> .../ros2_ws/src/kerfus_nav
@@ -413,6 +485,7 @@ def detect_pkg_root() -> str:
 
 
 def update_nav2_footprint(nav2_yaml_path: str, half_x: float, half_y: float):
+    """Update rectangular ``footprint:`` entries in ``nav2_params.yaml`` to match CAD extents."""
     if not os.path.isfile(nav2_yaml_path):
         return
     with open(nav2_yaml_path, 'r', encoding='utf-8') as f:
@@ -429,12 +502,19 @@ def update_nav2_footprint(nav2_yaml_path: str, half_x: float, half_y: float):
             f.write(new_text)
 
 
+# --- Main Assembly Import Pipeline ---
+
+
 def import_assembly(
     cad_path: str,
     pkg_root: str = None,
     unit_scale: float = None,
     update_nav2: bool = True,
 ):
+    """Import a CAD assembly into ``kerfus_nav`` meshes, URDF xacro, metadata, and Nav2 config.
+
+    Returns the generated metadata dictionary (also written to ``config/cad_metadata.yaml``).
+    """
     pkg_root = pkg_root or detect_pkg_root()
     meshes_dir = os.path.join(pkg_root, 'meshes')
     parts_dir = os.path.join(meshes_dir, 'parts')
@@ -450,13 +530,14 @@ def import_assembly(
     if not components:
         raise RuntimeError(f'No 3D shapes found in CAD input: {cad_path}')
 
-    # Auto-detect mm vs meters from overall assembly size
+    # Auto-detect mm vs. meters from overall assembly size: a Kerfus robot is well
+    # under 5 m diagonally, so a diagonal > 5.0 means native millimeters (scale 0.001).
     all_shapes = [c['shape'] for c in components]
     overall_bb = Part.makeCompound(all_shapes).BoundBox
     if unit_scale is None:
         unit_scale = 0.001 if overall_bb.DiagonalLength > 5.0 else 1.0
 
-    # Classify components (measure exact native bounding boxes scaled by unit_scale)
+    # Classify components into semantic roles (chassis, wheels, lidar, extras)
     chassis_comps = []
     wheel_comps = []
     lidar_comps = []
@@ -501,6 +582,7 @@ def import_assembly(
     chassis_z_max = cbb.ZMax
 
     # 2. Export wheel mesh & measure exact wheel radius / width / track separation
+    # Fallback defaults are used if the CAD assembly contains no wheel parts.
     wheel_radius = 0.022
     wheel_width = 0.020
     wheel_z_in_base = 0.0199
@@ -514,7 +596,7 @@ def import_assembly(
         wheel_width = wbb.YLength
         wheel_z_in_base = (wbb.ZMin + wbb.ZMax) / 2.0
 
-        # Center wheel mesh at (0, 0, 0) in wheel link frame
+        # Translate wheel mesh to (0, 0, 0) so it spins cleanly around its axle in the wheel link frame
         write_stl(
             w0,
             os.path.join(meshes_dir, 'wheel.stl'),
@@ -527,6 +609,8 @@ def import_assembly(
             linear_deflection=0.001,
         )
 
+        # Measure left-to-right wheel center distance when 2+ wheels exist; otherwise
+        # estimate track width from the outer tips of the drive motor shafts.
         if len(wheel_comps) >= 2:
             ys = sorted(
                 ((c['shape'].BoundBox.YMin + c['shape'].BoundBox.YMax) / 2.0) * unit_scale
@@ -562,6 +646,7 @@ def import_assembly(
         # Optical scan beam sits in the upper rotating turret (~75% height of the lidar assembly)
         lidar_z = lbb.ZMin + 0.75 * lbb.ZLength
 
+        # Recenter the LiDAR mesh around its optical scan plane so laser_frame aligns with the beam
         write_stl(
             lidar_compound,
             os.path.join(meshes_dir, 'lidar.stl'),
@@ -596,7 +681,7 @@ def import_assembly(
             'bbox_m': [round(bb.XMin, 4), round(bb.XMax, 4), round(bb.YMin, 4), round(bb.YMax, 4), round(bb.ZMin, 4), round(bb.ZMax, 4)],
         })
 
-    # Compute full-assembly XY extent for Nav2 footprint (chassis + wheels + extra parts)
+    # Compute full-assembly XY extent (+1 cm safety margin) for the Nav2 costmap footprint
     total_half_x = max(chassis_length / 2.0, max((max(abs(e['bbox_m'][0]), abs(e['bbox_m'][1])) for e in extra_entries), default=0.0)) + 0.01
     total_half_y = max(chassis_width / 2.0, wheel_separation / 2.0 + wheel_width / 2.0) + 0.01
 
@@ -610,7 +695,7 @@ def import_assembly(
     coll_height = max(0.03, chassis_z_max - coll_z_min)
     coll_z_center = coll_z_min + coll_height / 2.0
 
-    # 5. Write auto-generated urdf/cad_geometry.xacro
+    # 5. Write auto-generated urdf/cad_geometry.xacro consumed by urdf/kerfus.urdf.xacro
     extra_visual_blocks = []
     for e in extra_entries:
         extra_visual_blocks.append(
@@ -662,7 +747,7 @@ def import_assembly(
     with open(os.path.join(urdf_dir, 'cad_geometry.xacro'), 'w', encoding='utf-8') as f:
         f.write(cad_xacro)
 
-    # 6. Write config/cad_metadata.yaml
+    # 6. Write config/cad_metadata.yaml (read by hardware.launch.py for wheel kinematics)
     metadata = {
         'source_cad': os.path.abspath(cad_path),
         'unit_scale_applied': unit_scale,
@@ -735,7 +820,11 @@ def import_assembly(
     return metadata
 
 
+# --- CLI Entry Point ---
+
+
 def main():
+    """Parse command-line arguments and run the CAD assembly importer."""
     parser = argparse.ArgumentParser(
         description='Import a FreeCAD (.FCStd) or STEP (.step/.stp) assembly into Kerfus ROS 2 / Nav2.'
     )

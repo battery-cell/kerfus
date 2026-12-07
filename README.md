@@ -9,6 +9,11 @@ cd ~/freecadprojects/kerfus/ros2_ws
 colcon build --symlink-install
 source install/setup.bash
 
+# Tkinter Quick Start Wizard (select/create map -> define/edit areas -> start navigation)
+./quick_start.py
+# or via ROS 2 after building:
+ros2 run kerfus_nav quick_start
+
 # Keyboard teleop
 ros2 run teleop_twist_keyboard teleop_twist_keyboard
 
@@ -221,6 +226,22 @@ ros2 run kerfus_nav map_editor [map_yaml] [--zones PATH] [--no-ros]
 | `map_yaml` | `''` | Optional path to ROS 2 map `.yaml` file |
 | `--zones` | `''` | Optional explicit path to `.zones.yaml` file |
 | `--no-ros` | `False` | Disable live ROS 2 bridge (offline editor mode) |
+
+### `quick_start.py`
+
+Interactive Tkinter Quick Start wizard: select from saved maps or create a new map via SLAM (`mapping.launch.py` + `save_map`), define semantic areas on the map (or prompts to edit them if the map already has areas), configure navigation and ESP32 CYD Wi-Fi HUD streaming options, launch/control `traverse.launch.py` + `kerfus_cyd_bridge.py`, and send live voice commands or `/kerfus/thought` messages.
+
+```bash
+# Run directly from the repository root (auto-sources ROS 2 when launching navigation)
+./quick_start.py [--maps-dir DIR]
+
+# Or via ROS 2
+ros2 run kerfus_nav quick_start [--maps-dir DIR]
+```
+
+| Variable (CLI arg) | Default | Description |
+|---|---|---|
+| `--maps-dir` | `<repo>/maps` | Directory containing saved ROS 2 map `.yaml` files |
 
 ### `save_map.py`
 

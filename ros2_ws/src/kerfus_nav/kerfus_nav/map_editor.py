@@ -1,10 +1,31 @@
 #!/usr/bin/env python3
 """Interactive PyQt5 Semantic Map Editor for Kerfus.
 
-Lets you open any ROS 2 occupancy map (`.yaml` + `.pgm`/`.png`), draw and edit
-named areas (polygons, rectangles, goal poses & headings), describe each area
-with aliases and free-text descriptions for voice navigation, optionally clean
-up occupancy grid pixels, and test/send voice or text commands live to Kerfus.
+How this script works
+---------------------
+This desktop application lets you open any ROS 2 occupancy map (`.yaml` +
+`.pgm`/`.png`), draw and refine named semantic areas (polygons, rectangles, or
+point spots with Nav2 goal poses and headings), clean up occupancy grid pixels
+with a brush, and test or send voice/text navigation commands live to Kerfus.
+
+Main components & data flow
+---------------------------
+- **`OptionalRosBridge`** — Lazily imports `rclpy` / `tf2_ros` and runs a daemon
+  thread that polls the `map -> base_footprint` TF transform for the live robot
+  overlay and publishes `/kerfus/voice_command`, `/kerfus/patrol_control`, and
+  `/goal_pose`. Automatically falls back to offline mode when ROS 2 is absent or
+  `--no-ros` is passed.
+- **`PushToTalkWorker` (`QThread`)** — Records microphone audio and runs speech
+  transcription off the Qt UI thread, emitting `finished_text` or `failed`.
+- **`MapCanvas` (`QWidget`)** — Zoomable, pannable `QPainter` viewport showing
+  the colorized occupancy grid, 1 m metric grid, translucent zones, draggable
+  vertices/goals/heading arrows, and live robot pose. Reports user interactions
+  back to the window via PyQt5 signals (`zone_selected`, `zones_changed`,
+  `zone_created`, `map_pixels_changed`, `cursor_moved`).
+- **`MapEditorWindow` (`QMainWindow`)** — Owns the authoritative `map_data` and
+  `zones` list, manages undo/redo snapshots, synchronizes the sidebar list,
+  property inspector, and voice/text tester, and polls `OptionalRosBridge` at
+  10 Hz via a `QTimer`.
 
 Usage:
   ros2 run kerfus_nav map_editor [/path/to/map.yaml]
@@ -110,6 +131,8 @@ except ImportError:
     )
 
 
+# --- Dark Theme Stylesheet ---
+
 DARK_STYLESHEET = """
 QMainWindow, QWidget {
     background-color: #1e222a;
@@ -214,10 +237,18 @@ QStatusBar {
 """
 
 
+# --- Optional Live ROS 2 Bridge ---
+
+
 class OptionalRosBridge:
-    """Optional live ROS 2 bridge for robot pose overlay & sending navigation goals."""
+    """Optional live ROS 2 bridge for robot pose overlay & sending navigation goals.
+
+    All ROS 2 imports happen lazily inside `__init__` so the editor still runs
+    cleanly on machines without ROS 2 installed or sourced.
+    """
 
     def __init__(self, enabled: bool = True):
+        """Initialize ROS 2 publishers and start a background TF spin thread if available."""
         self.connected = False
         self.robot_pose: Optional[Tuple[float, float, float]] = None  # x, y, yaw
         self._node = None
@@ -257,20 +288,24 @@ class OptionalRosBridge:
             self.connected = False
 
     def _spin_loop(self):
+        """Background thread: pump ROS 2 callbacks and read latest `map -> base_footprint` pose."""
         while not self._stop_event.is_set() and self._rclpy.ok():
             try:
                 self._rclpy.spin_once(self._node, timeout_sec=0.1)
+                # `Time()` (zero timestamp) requests the most recent TF transform in the buffer.
                 tf = self._tf_buffer.lookup_transform(
                     'map', 'base_footprint', self._rclpy.time.Time()
                 )
                 t = tf.transform.translation
                 q = tf.transform.rotation
+                # Extract planar heading (yaw about +Z) from the 3D quaternion.
                 yaw = math.atan2(2.0 * (q.w * q.z + q.x * q.y), 1.0 - 2.0 * (q.y * q.y + q.z * q.z))
                 self.robot_pose = (float(t.x), float(t.y), float(yaw))
             except Exception:
                 pass
 
     def publish_voice_command(self, text: str) -> bool:
+        """Publish a natural-language command string to `/kerfus/voice_command`."""
         if not self.connected or self._voice_pub is None:
             return False
         msg = self._String()
@@ -279,6 +314,7 @@ class OptionalRosBridge:
         return True
 
     def publish_goal_pose(self, x: float, y: float, yaw: float) -> bool:
+        """Pause autonomous patrol and publish a 2D Nav2 goal pose in the `map` frame."""
         if not self.connected or self._goal_pub is None:
             return False
         # Pause autonomous patrol first so it doesn't fight the manual goal
@@ -291,12 +327,14 @@ class OptionalRosBridge:
         msg.header.stamp = self._node.get_clock().now().to_msg()
         msg.pose.position.x = float(x)
         msg.pose.position.y = float(y)
+        # Convert 2D yaw into a Z-axis rotation quaternion (x=0, y=0).
         msg.pose.orientation.z = math.sin(float(yaw) / 2.0)
         msg.pose.orientation.w = math.cos(float(yaw) / 2.0)
         self._goal_pub.publish(msg)
         return True
 
     def publish_stop(self) -> bool:
+        """Stop autonomous patrol and send a `'stop'` voice command to halt the robot."""
         if not self.connected:
             return False
         if self._patrol_pub is not None:
@@ -306,6 +344,7 @@ class OptionalRosBridge:
         return self.publish_voice_command('stop')
 
     def shutdown(self):
+        """Stop the background spin thread and destroy the ROS 2 node cleanly."""
         self._stop_event.set()
         if self._thread is not None and self._thread.is_alive():
             self._thread.join(timeout=1.0)
@@ -316,6 +355,9 @@ class OptionalRosBridge:
                 pass
 
 
+# --- Background Push-to-Talk Speech Worker ---
+
+
 class PushToTalkWorker(QThread):
     """Background Qt thread for recording and transcribing a voice command."""
 
@@ -323,11 +365,13 @@ class PushToTalkWorker(QThread):
     failed = pyqtSignal(str)
 
     def __init__(self, recognizer: SpeechRecognizer, max_seconds: float = 5.0):
+        """Store the speech recognizer and maximum capture duration."""
         super().__init__()
         self.recognizer = recognizer
         self.max_seconds = max_seconds
 
     def run(self):
+        """Record microphone PCM audio, transcribe it, and emit `finished_text` or `failed`."""
         try:
             pcm = self.recognizer.record_push_to_talk(max_seconds=self.max_seconds)
             if not pcm:
@@ -339,9 +383,13 @@ class PushToTalkWorker(QThread):
             self.failed.emit(str(exc))
 
 
+# --- Interactive Map Canvas (MapCanvas) ---
+
+
 class MapCanvas(QWidget):
     """Interactive zoomable occupancy-map canvas with polygon & goal editing."""
 
+    # Signals emitted to `MapEditorWindow` so the sidebar and status bar stay in sync.
     zone_selected = pyqtSignal(int)
     zones_changed = pyqtSignal()
     zone_created = pyqtSignal(int)
@@ -349,6 +397,7 @@ class MapCanvas(QWidget):
     cursor_moved = pyqtSignal(float, float, int, int, str, str)
 
     def __init__(self, parent=None):
+        """Initialize canvas tool state, viewport transform, and drag/draft buffers."""
         super().__init__(parent)
         self.setMouseTracking(True)
         self.setFocusPolicy(Qt.StrongFocus)
@@ -364,7 +413,7 @@ class MapCanvas(QWidget):
         self.brush_radius_px: int = 2
         self.show_grid: bool = True
 
-        # View transform: screen = image_pixel * zoom + pan
+        # View transform: screen_px = map_image_pixel * zoom + pan
         self.zoom: float = 3.0
         self.pan_x: float = 20.0
         self.pan_y: float = 20.0
@@ -389,12 +438,14 @@ class MapCanvas(QWidget):
         self._drag_modified: bool = False
 
     def set_map(self, map_data: OccupancyMapData):
+        """Bind a loaded `OccupancyMapData`, build its colorized QImage, and fit to view."""
         self.map_data = map_data
         self._rebuild_qimage()
         self.fit_to_view()
         self.update()
 
     def _rebuild_qimage(self):
+        """Convert raw grayscale occupancy pixels into a high-contrast RGB `QImage`."""
         if self.map_data is None:
             self._qimage = None
             return
@@ -415,17 +466,21 @@ class MapCanvas(QWidget):
         occ_mask = arr < 100
         rgb[occ_mask] = [20, 24, 31]
 
+        # Keep `_rgb_backing` alive on `self`: QImage wraps its raw memory buffer
+        # without copying, so letting the NumPy array be freed would corrupt rendering.
         self._rgb_backing = np.ascontiguousarray(rgb)
         self._qimage = QImage(
             self._rgb_backing.data, w, h, 3 * w, QImage.Format_RGB888
         )
 
     def set_zones(self, zones: List[MapZone], selected_idx: int = -1):
+        """Replace the canvas's reference to `zones` and update the active selection index."""
         self.zones = zones
         self.selected_idx = selected_idx if 0 <= selected_idx < len(zones) else -1
         self.update()
 
     def set_tool(self, tool: str):
+        """Switch the active tool, clear any unfinished draft shapes, and set the cursor."""
         self.tool = tool
         self._draft_polygon.clear()
         self._rect_start_world = None
@@ -441,7 +496,11 @@ class MapCanvas(QWidget):
         self.setCursor(cursors.get(tool, Qt.ArrowCursor))
         self.update()
 
+    # --- Viewport & coordinate transforms ---
+    # World (ROS `map` meters, +Y up) <-> Map pixel (+Y down) <-> Screen widget px.
+
     def fit_to_view(self):
+        """Compute zoom and pan offsets so the entire occupancy map fits centered in the widget."""
         if self.map_data is None or self.width() <= 10 or self.height() <= 10:
             return
         margin = 30.0
@@ -453,27 +512,35 @@ class MapCanvas(QWidget):
         self.update()
 
     def pixel_to_screen(self, px: float, py: float) -> QPointF:
+        """Convert occupancy-image pixel coordinates to Qt widget screen coordinates."""
         return QPointF(px * self.zoom + self.pan_x, py * self.zoom + self.pan_y)
 
     def screen_to_pixel(self, sx: float, sy: float) -> Tuple[float, float]:
+        """Convert Qt widget screen coordinates to occupancy-image pixel coordinates."""
         return (sx - self.pan_x) / self.zoom, (sy - self.pan_y) / self.zoom
 
     def world_to_screen(self, wx: float, wy: float) -> QPointF:
+        """Convert ROS `map`-frame world meters to Qt widget screen coordinates."""
         assert self.map_data is not None
         px, py = self.map_data.world_to_pixel(wx, wy)
         return self.pixel_to_screen(px, py)
 
     def screen_to_world(self, sx: float, sy: float) -> Tuple[float, float]:
+        """Convert Qt widget screen coordinates to ROS `map`-frame world meters."""
         assert self.map_data is not None
         px, py = self.screen_to_pixel(sx, sy)
         return self.map_data.pixel_to_world(px, py)
 
+    # --- Keyboard, wheel & hit-testing ---
+
     def resizeEvent(self, event):
+        """Auto-fit the map on first layout if the user hasn't zoomed or panned yet."""
         super().resizeEvent(event)
         if self.map_data is not None and self.zoom == 3.0 and self.pan_x == 20.0:
             self.fit_to_view()
 
     def keyPressEvent(self, event):
+        """Handle Spacebar panning and Enter/Esc/Backspace during polygon drafting."""
         if event.key() == Qt.Key_Space:
             self._space_held = True
             self.setCursor(Qt.OpenHandCursor)
@@ -493,6 +560,7 @@ class MapCanvas(QWidget):
         super().keyPressEvent(event)
 
     def keyReleaseEvent(self, event):
+        """Restore the active tool cursor when Spacebar is released."""
         if event.key() == Qt.Key_Space:
             self._space_held = False
             self.set_tool(self.tool)
@@ -500,6 +568,7 @@ class MapCanvas(QWidget):
         super().keyReleaseEvent(event)
 
     def wheelEvent(self, event):
+        """Zoom smoothly toward or away from the cursor position on mouse-wheel scroll."""
         if self.map_data is None:
             return
         delta = event.angleDelta().y()
@@ -508,6 +577,7 @@ class MapCanvas(QWidget):
         factor = 1.15 if delta > 0 else (1.0 / 1.15)
         old_zoom = self.zoom
         new_zoom = max(0.3, min(40.0, old_zoom * factor))
+        # Keep the map pixel directly beneath the cursor anchored at the same screen spot.
         pos = event.pos()
         px, py = self.screen_to_pixel(pos.x(), pos.y())
         self.zoom = new_zoom
@@ -516,8 +586,10 @@ class MapCanvas(QWidget):
         self.update()
 
     def _hit_test_goal_heading(self, sx: float, sy: float) -> Optional[int]:
+        """Return the index of the zone whose goal arrow tip is within 10 px of `(sx, sy)`."""
         if self.map_data is None:
             return None
+        # Check the selected zone first so overlapping handles on the active zone win.
         order = ([self.selected_idx] if self.selected_idx >= 0 else []) + [
             i for i in range(len(self.zones)) if i != self.selected_idx
         ]
@@ -525,6 +597,7 @@ class MapCanvas(QWidget):
             z = self.zones[idx]
             origin = self.world_to_screen(z.goal_x, z.goal_y)
             arrow_len = 28.0
+            # Screen Y increases downward while ROS world Y increases upward, hence `-sin(yaw)`.
             tip = QPointF(
                 origin.x() + math.cos(z.goal_yaw) * arrow_len,
                 origin.y() - math.sin(z.goal_yaw) * arrow_len,
@@ -534,6 +607,7 @@ class MapCanvas(QWidget):
         return None
 
     def _hit_test_goal_center(self, sx: float, sy: float) -> Optional[int]:
+        """Return the index of the zone whose goal pin is within 11 px of `(sx, sy)`."""
         if self.map_data is None:
             return None
         order = ([self.selected_idx] if self.selected_idx >= 0 else []) + [
@@ -547,6 +621,7 @@ class MapCanvas(QWidget):
         return None
 
     def _hit_test_vertex(self, sx: float, sy: float) -> Optional[Tuple[int, int]]:
+        """Return `(zone_idx, vertex_idx)` if a polygon corner is within 9 px of `(sx, sy)`."""
         if self.map_data is None:
             return None
         order = ([self.selected_idx] if self.selected_idx >= 0 else []) + [
@@ -561,6 +636,7 @@ class MapCanvas(QWidget):
         return None
 
     def _hit_test_polygon_body(self, wx: float, wy: float) -> int:
+        """Return the smallest polygon zone containing world point `(wx, wy)`, or -1."""
         matches = [
             (polygon_area(z.polygon), i)
             for i, z in enumerate(self.zones)
@@ -568,10 +644,12 @@ class MapCanvas(QWidget):
         ]
         if not matches:
             return -1
+        # Prefer the smallest containing area so nested sub-zones remain clickable.
         matches.sort(key=lambda item: item[0])
         return matches[0][1]
 
     def _paint_at_screen(self, sx: float, sy: float):
+        """Stamp a circular occupancy brush onto `map_data.pixels` at screen position `(sx, sy)`."""
         if self.map_data is None:
             return
         px_f, py_f = self.screen_to_pixel(sx, sy)
@@ -591,7 +669,10 @@ class MapCanvas(QWidget):
         self._drag_modified = True
         self.update()
 
+    # --- Mouse interaction ---
+
     def mousePressEvent(self, event):
+        """Dispatch mouse presses for panning, painting, shape drawing, or handle grabbing."""
         if self.map_data is None:
             return
         sx, sy = float(event.x()), float(event.y())
@@ -670,7 +751,7 @@ class MapCanvas(QWidget):
                 self.update()
             return
 
-        # Select / edit mode
+        # Select / edit mode hit priority: heading tip -> goal center -> vertex -> polygon body.
         head_hit = self._hit_test_goal_heading(sx, sy)
         if head_hit is not None:
             self.selected_idx = head_hit
@@ -709,6 +790,7 @@ class MapCanvas(QWidget):
         self.update()
 
     def mouseDoubleClickEvent(self, event):
+        """Close an in-progress polygon, or insert a vertex onto a selected polygon's nearest edge."""
         if self.map_data is None or event.button() != Qt.LeftButton:
             return
         if self.tool == 'polygon':
@@ -739,6 +821,7 @@ class MapCanvas(QWidget):
 
     @staticmethod
     def _point_to_segment_dist(px, py, x1, y1, x2, y2) -> float:
+        """Compute the shortest Euclidean distance from point `(px, py)` to segment `(x1, y1)-(x2, y2)`."""
         dx, dy = x2 - x1, y2 - y1
         if dx == 0 and dy == 0:
             return math.hypot(px - x1, py - y1)
@@ -746,6 +829,7 @@ class MapCanvas(QWidget):
         return math.hypot(px - (x1 + t * dx), py - (y1 + t * dy))
 
     def mouseMoveEvent(self, event):
+        """Update cursor readout, pan offset, brush painting, rubber-band shapes, or active drags."""
         if self.map_data is None:
             return
         sx, sy = float(event.x()), float(event.y())
@@ -798,6 +882,7 @@ class MapCanvas(QWidget):
             self.update()
 
     def mouseReleaseEvent(self, event):
+        """Finalize panning, rectangle creation, paint strokes, or zone geometry drags."""
         if self._panning:
             self._panning = False
             self.set_tool(self.tool)
@@ -828,6 +913,7 @@ class MapCanvas(QWidget):
                 self.zones_changed.emit()
 
     def _finish_draft_polygon(self):
+        """Commit the drafted polygon vertices as a new zone (if at least 3 corners exist)."""
         if len(self._draft_polygon) >= 3:
             poly = list(self._draft_polygon)
             self._draft_polygon.clear()
@@ -837,6 +923,7 @@ class MapCanvas(QWidget):
         self.update()
 
     def _create_zone_from_polygon(self, polygon: List[Tuple[float, float]]):
+        """Append a newly drawn polygon zone with an auto-selected safe goal and emit `zone_created`."""
         idx = len(self.zones)
         name = f'Area {idx + 1}'
         existing_ids = {z.id for z in self.zones}
@@ -863,7 +950,10 @@ class MapCanvas(QWidget):
         self.zone_created.emit(self.selected_idx)
         self.update()
 
+    # --- QPainter rendering ---
+
     def paintEvent(self, event):
+        """Render the occupancy map, metric grid, zones, active drafts, and live robot pose."""
         painter = QPainter(self)
         painter.setRenderHint(QPainter.Antialiasing, True)
         painter.fillRect(self.rect(), QColor('#151820'))
@@ -940,6 +1030,7 @@ class MapCanvas(QWidget):
             painter.drawLine(rp, tip)
 
     def _draw_metric_grid(self, painter: QPainter):
+        """Draw 1-meter world grid lines and red (+X) / green (+Y) map-origin axes."""
         assert self.map_data is not None
         min_x = self.map_data.origin_x
         max_x = min_x + self.map_data.width * self.map_data.resolution
@@ -963,7 +1054,7 @@ class MapCanvas(QWidget):
             b = self.world_to_screen(max_x, float(gy))
             painter.drawLine(a, b)
 
-        # World origin (0, 0) X/Y axes
+        # World origin (0, 0) X/Y axes (screen -Y corresponds to ROS +Y).
         origin = self.world_to_screen(0.0, 0.0)
         px_per_m = self.zoom / self.map_data.resolution
         axis_len = min(45.0, max(18.0, px_per_m * 0.5))
@@ -975,6 +1066,7 @@ class MapCanvas(QWidget):
     def _draw_zone(
         self, painter: QPainter, zone: MapZone, is_selected: bool, is_highlighted: bool
     ):
+        """Draw one semantic zone: translucent polygon, vertex handles, goal arrow, and label pill."""
         base_color = QColor(zone.color)
         if not base_color.isValid():
             base_color = QColor('#38bdf8')
@@ -1049,6 +1141,9 @@ class MapCanvas(QWidget):
         painter.drawText(label_rect, Qt.AlignCenter, label)
 
 
+# --- Main Editor Window (MapEditorWindow) ---
+
+
 class MapEditorWindow(QMainWindow):
     """Main Kerfus Semantic Map Editor window."""
 
@@ -1058,6 +1153,7 @@ class MapEditorWindow(QMainWindow):
         initial_zones_yaml: str = '',
         enable_ros: bool = True,
     ):
+        """Construct the editor UI, optional ROS 2 bridge, timers, and load any initial map."""
         super().__init__()
         self.setWindowTitle('Kerfus Semantic Map Editor')
         self.resize(1380, 860)
@@ -1068,8 +1164,11 @@ class MapEditorWindow(QMainWindow):
         self.zones_path: str = initial_zones_yaml
         self.map_pixels_dirty: bool = False
         self.zones_dirty: bool = False
+        # Guard set while loading inspector widgets to prevent `textChanged`/`valueChanged` feedback.
         self._updating_inspector: bool = False
 
+        # Each history entry stores `(zones_copy, optional_pixels_copy)` so pixel arrays
+        # are only duplicated when occupancy painting actually occurred.
         self._undo_stack: List[Tuple[List[MapZone], Optional[np.ndarray]]] = []
         self._redo_stack: List[Tuple[List[MapZone], Optional[np.ndarray]]] = []
 
@@ -1098,7 +1197,10 @@ class MapEditorWindow(QMainWindow):
                     self.open_map(candidate, zones_override=initial_zones_yaml)
                     break
 
+    # --- UI construction, toolbar & shortcuts ---
+
     def _build_ui(self):
+        """Build the horizontal splitter: interactive map canvas on the left, sidebar on the right."""
         splitter = QSplitter(Qt.Horizontal)
 
         # Left: Interactive Map Canvas
@@ -1278,6 +1380,7 @@ class MapEditorWindow(QMainWindow):
         self._set_inspector_enabled(False)
 
     def _build_toolbar_and_menus(self):
+        """Create the File/Edit menus and top toolbar (tools, brush controls, fit/grid toggles)."""
         menubar = self.menuBar()
         file_menu = menubar.addMenu('&File')
 
@@ -1368,15 +1471,20 @@ class MapEditorWindow(QMainWindow):
         tb.addAction(grid_act)
 
     def _setup_shortcuts(self):
+        """Bind Delete key to remove the selected area when the canvas or list has focus."""
         del_sc = QShortcut(QKeySequence(Qt.Key_Delete), self)
         del_sc.activated.connect(self._delete_selected_if_canvas_focused)
 
     def _delete_selected_if_canvas_focused(self):
+        """Guard Delete shortcut so pressing Delete inside a text box edits text, not zones."""
         focus = QApplication.focusWidget()
         if focus in (self.canvas, self.zone_list):
             self._delete_selected()
 
+    # --- Tool selection & undo/redo history ---
+
     def _select_tool(self, tool_key: str):
+        """Activate a canvas tool, check its toolbar action, and show a usage tip."""
         self.tool_actions[tool_key].setChecked(True)
         self.canvas.set_tool(tool_key)
         tips = {
@@ -1389,14 +1497,17 @@ class MapEditorWindow(QMainWindow):
         self.status_bar.showMessage(tips.get(tool_key, ''))
 
     def _on_paint_type_changed(self, idx: int):
+        """Map the brush dropdown index to its ROS occupancy pixel value (0, 254, or 205)."""
         values = [0, 254, 205]
         self.canvas.paint_value = values[idx]
 
     def _toggle_grid(self, checked: bool):
+        """Toggle the 1-meter metric grid overlay on the canvas."""
         self.canvas.show_grid = checked
         self.canvas.update()
 
     def _push_undo_snapshot(self, include_pixels: bool = False):
+        """Record a snapshot of `self.zones` (and optionally map pixels) onto the undo stack."""
         zones_snap = [z.copy() for z in self.zones]
         pix_snap = (
             self.map_data.pixels.copy()
@@ -1409,6 +1520,7 @@ class MapEditorWindow(QMainWindow):
         self._redo_stack.clear()
 
     def undo(self):
+        """Restore the previous zone/pixel snapshot and push the current state to redo."""
         if not self._undo_stack:
             return
         cur_pix = self.map_data.pixels.copy() if self.map_data is not None else None
@@ -1423,6 +1535,7 @@ class MapEditorWindow(QMainWindow):
         self._load_inspector(self.canvas.selected_idx)
 
     def redo(self):
+        """Re-apply the most recently undone zone/pixel snapshot."""
         if not self._redo_stack:
             return
         cur_pix = self.map_data.pixels.copy() if self.map_data is not None else None
@@ -1436,7 +1549,10 @@ class MapEditorWindow(QMainWindow):
         self._refresh_zone_list()
         self._load_inspector(self.canvas.selected_idx)
 
+    # --- Map & zones file I/O ---
+
     def _open_map_dialog(self):
+        """Show a file dialog to choose and open a ROS 2 `.yaml` map."""
         start_dir = os.path.dirname(self.map_data.yaml_path) if self.map_data else os.getcwd()
         path, _ = QFileDialog.getOpenFileName(
             self, 'Open ROS 2 Map YAML', start_dir, 'ROS Map YAML (*.yaml *.yml)'
@@ -1445,6 +1561,7 @@ class MapEditorWindow(QMainWindow):
             self.open_map(path)
 
     def open_map(self, map_yaml_path: str, zones_override: str = ''):
+        """Load a ROS 2 occupancy map and its companion `.zones.yaml` (if present)."""
         try:
             self.map_data = load_ros_map(map_yaml_path)
         except Exception as exc:
@@ -1474,6 +1591,7 @@ class MapEditorWindow(QMainWindow):
         )
 
     def save_current_zones(self) -> bool:
+        """Write `self.zones` to `self.zones_path` (prompting for a path if unset)."""
         if not self.zones_path:
             return self._save_zones_as_dialog()
         try:
@@ -1491,6 +1609,7 @@ class MapEditorWindow(QMainWindow):
             return False
 
     def _save_zones_as_dialog(self) -> bool:
+        """Prompt for a destination `.zones.yaml` path and save the current areas."""
         default_path = self.zones_path or (
             default_zones_path_for_map(self.map_data.yaml_path)
             if self.map_data
@@ -1505,6 +1624,7 @@ class MapEditorWindow(QMainWindow):
         return self.save_current_zones()
 
     def _save_map_image(self):
+        """Confirm and overwrite the map's `.pgm`/`.png` file with painted occupancy pixels."""
         if self.map_data is None:
             return
         reply = QMessageBox.question(
@@ -1523,13 +1643,18 @@ class MapEditorWindow(QMainWindow):
                 QMessageBox.critical(self, 'Save Map Image Failed', str(exc))
 
     def _update_window_title(self):
+        """Reflect the loaded map name, unsaved `*` marker, and `[ROS 2 LIVE]` badge in the title."""
         map_name = os.path.basename(self.map_data.yaml_path) if self.map_data else 'No Map'
         dirty = '*' if (self.zones_dirty or self.map_pixels_dirty) else ''
         ros_tag = ' [ROS 2 LIVE]' if self.ros_bridge.connected else ''
         self.setWindowTitle(f'Kerfus Semantic Map Editor — {map_name}{dirty}{ros_tag}')
 
+    # --- Sidebar list & inspector synchronization ---
+
     def _refresh_zone_list(self):
+        """Filter and repopulate `self.zone_list` while preserving the active selection."""
         query = self.search_edit.text().strip().lower()
+        # Block signals while rebuilding rows so `currentRowChanged` doesn't fire spuriously.
         self.zone_list.blockSignals(True)
         self.zone_list.clear()
         selected_row = -1
@@ -1540,6 +1665,7 @@ class MapEditorWindow(QMainWindow):
             area_m2 = polygon_area(z.polygon)
             subtitle = f'{area_m2:.1f} m²' if len(z.polygon) >= 3 else 'point'
             item = QListWidgetItem(f'●  {z.name}   ({subtitle})')
+            # Store the unfiltered index in `Qt.UserRole` so search filtering still maps to `self.zones`.
             item.setData(Qt.UserRole, idx)
             item.setForeground(QColor(z.color))
             self.zone_list.addItem(item)
@@ -1550,6 +1676,7 @@ class MapEditorWindow(QMainWindow):
         self.zone_list.blockSignals(False)
 
     def _set_inspector_enabled(self, enabled: bool):
+        """Enable or disable inspector fields depending on whether a zone is selected."""
         for w in (
             self.name_edit,
             self.aliases_edit,
@@ -1566,6 +1693,7 @@ class MapEditorWindow(QMainWindow):
         self.send_sel_btn.setEnabled(enabled and self.ros_bridge.connected)
 
     def _load_inspector(self, idx: int):
+        """Fill all inspector widgets from `self.zones[idx]` without triggering edit handlers."""
         self._updating_inspector = True
         if idx < 0 or idx >= len(self.zones):
             self._set_inspector_enabled(False)
@@ -1597,6 +1725,7 @@ class MapEditorWindow(QMainWindow):
         self._updating_inspector = False
 
     def _on_list_selection_changed(self, row: int):
+        """Sync canvas selection and inspector when a row is picked in the sidebar list."""
         if row < 0:
             return
         item = self.zone_list.item(row)
@@ -1609,18 +1738,21 @@ class MapEditorWindow(QMainWindow):
         self._load_inspector(idx)
 
     def _on_canvas_zone_selected(self, idx: int):
+        """Slot for `MapCanvas.zone_selected`: refresh list highlight and inspector."""
         self.canvas.highlight_idx = -1
         self._refresh_zone_list()
         self._load_inspector(idx)
 
     def _on_canvas_zones_changed(self):
+        """Slot for `MapCanvas.zones_changed`: mark dirty and sync sidebar with canvas edits."""
         self.zones_dirty = True
         self._refresh_zone_list()
         self._load_inspector(self.canvas.selected_idx)
         self._update_window_title()
 
     def _on_canvas_zone_created(self, idx: int):
-        # Push pre-creation snapshot for undo
+        """Slot for `MapCanvas.zone_created`: push undo snapshot, focus Name, and switch to Select."""
+        # The canvas already appended the new zone to `self.zones`, so snapshot `self.zones[:-1]`.
         self._undo_stack.append(([z.copy() for z in self.zones[:-1]], None))
         self._redo_stack.clear()
         self.zones_dirty = True
@@ -1632,18 +1764,21 @@ class MapEditorWindow(QMainWindow):
         self._select_tool('select')
 
     def _on_map_pixels_changed(self):
+        """Slot for `MapCanvas.map_pixels_changed`: mark the occupancy image as modified."""
         self.map_pixels_dirty = True
         self._update_window_title()
 
     def _on_cursor_moved(
         self, wx: float, wy: float, px: int, py: int, cell_state: str, zone_name: str
     ):
+        """Slot for `MapCanvas.cursor_moved`: show world/pixel coords, cell state, and hovered area."""
         zone_str = f' | Area: {zone_name}' if zone_name else ''
         self.status_bar.showMessage(
             f'World: ({wx:+.2f}, {wy:+.2f}) m | Pixel: ({px}, {py}) | Cell: {cell_state}{zone_str}'
         )
 
     def _on_inspector_edited(self):
+        """Apply edited inspector fields (name, aliases, description, goal pose) to the active zone."""
         if self._updating_inspector:
             return
         idx = self.canvas.selected_idx
@@ -1663,7 +1798,10 @@ class MapEditorWindow(QMainWindow):
         self.canvas.update()
         self._update_window_title()
 
+    # --- Zone CRUD actions ---
+
     def _pick_color(self):
+        """Open a Qt color dialog to assign a custom color to the selected zone."""
         idx = self.canvas.selected_idx
         if idx < 0 or idx >= len(self.zones):
             return
@@ -1672,6 +1810,7 @@ class MapEditorWindow(QMainWindow):
             self._set_zone_color(col.name())
 
     def _set_zone_color(self, hex_color: str):
+        """Set the selected zone's color (undoable) and refresh UI elements."""
         idx = self.canvas.selected_idx
         if idx < 0 or idx >= len(self.zones):
             return
@@ -1684,6 +1823,7 @@ class MapEditorWindow(QMainWindow):
         self._update_window_title()
 
     def _add_point_area(self):
+        """Create a polygon-less point area placed on a safe free-space cell near map center."""
         self._push_undo_snapshot()
         idx = len(self.zones)
         gx, gy = (0.0, 0.0)
@@ -1707,6 +1847,7 @@ class MapEditorWindow(QMainWindow):
         self.name_edit.selectAll()
 
     def _duplicate_selected(self):
+        """Clone the currently selected zone offset slightly in +X so both remain visible."""
         idx = self.canvas.selected_idx
         if idx < 0 or idx >= len(self.zones):
             return
@@ -1724,6 +1865,7 @@ class MapEditorWindow(QMainWindow):
         self._update_window_title()
 
     def _delete_selected(self):
+        """Delete the currently selected zone (undoable)."""
         idx = self.canvas.selected_idx
         if idx < 0 or idx >= len(self.zones):
             return
@@ -1737,6 +1879,7 @@ class MapEditorWindow(QMainWindow):
         self._update_window_title()
 
     def _snap_selected_goal(self):
+        """Move the selected zone's goal to the safest obstacle-free cell inside its area."""
         idx = self.canvas.selected_idx
         if idx < 0 or idx >= len(self.zones) or self.map_data is None:
             return
@@ -1754,7 +1897,10 @@ class MapEditorWindow(QMainWindow):
         self.canvas.update()
         self._update_window_title()
 
+    # --- Voice / text command testing & live ROS 2 control ---
+
     def _send_robot_to_selected(self):
+        """Publish the selected zone's goal pose directly to ROS 2 `/goal_pose`."""
         idx = self.canvas.selected_idx
         if idx < 0 or idx >= len(self.zones):
             return
@@ -1765,16 +1911,19 @@ class MapEditorWindow(QMainWindow):
             )
 
     def _stop_robot(self):
+        """Send an immediate STOP command to the robot via ROS 2."""
         if self.ros_bridge.publish_stop():
             self.cmd_result_label.setText('Sent STOP command to Kerfus.')
 
     def _run_text_command(self):
+        """Parse and execute the command currently typed in `self.cmd_edit`."""
         raw = self.cmd_edit.text().strip()
         if not raw:
             return
         self._handle_command_text(raw)
 
     def _handle_command_text(self, raw_text: str):
+        """Match `raw_text` against defined zones, highlight the match, and forward to ROS 2 if live."""
         res = parse_voice_command(raw_text, self.zones)
         if res.zone is not None:
             idx = next((i for i, z in enumerate(self.zones) if z.id == res.zone.id), -1)
@@ -1801,6 +1950,7 @@ class MapEditorWindow(QMainWindow):
         self.cmd_result_label.setText(msg)
 
     def _start_push_to_talk(self):
+        """Lazily initialize `SpeechRecognizer` and start a `PushToTalkWorker` background thread."""
         if self._ptt_worker is not None and self._ptt_worker.isRunning():
             return
 
@@ -1815,6 +1965,7 @@ class MapEditorWindow(QMainWindow):
             )
             return
 
+        # Feed current area names and aliases to the recognizer to bias speech decoding.
         hints = []
         for z in self.zones:
             hints.append(z.name)
@@ -1833,6 +1984,7 @@ class MapEditorWindow(QMainWindow):
         self._ptt_worker.start()
 
     def _on_ptt_finished(self, text: str):
+        """Slot for `PushToTalkWorker.finished_text`: restore mic button and run transcribed text."""
         self.mic_btn.setEnabled(True)
         self.mic_btn.setText('🎤 Speak Command')
         if not text:
@@ -1842,16 +1994,21 @@ class MapEditorWindow(QMainWindow):
         self._handle_command_text(text)
 
     def _on_ptt_failed(self, err: str):
+        """Slot for `PushToTalkWorker.failed`: restore mic button and display the error."""
         self.mic_btn.setEnabled(True)
         self.mic_btn.setText('🎤 Speak Command')
         self.cmd_result_label.setText(f'Microphone error: {err}')
 
+    # --- Live pose polling & window lifecycle ---
+
     def _poll_ros_pose(self):
+        """10 Hz `QTimer` slot: repaint the canvas only when the live robot TF pose changes."""
         if self.ros_bridge.connected and self.ros_bridge.robot_pose != self.canvas.robot_pose:
             self.canvas.robot_pose = self.ros_bridge.robot_pose
             self.canvas.update()
 
     def closeEvent(self, event):
+        """Prompt to save unsaved zone edits and shut down the ROS 2 bridge cleanly on exit."""
         if self.zones_dirty:
             reply = QMessageBox.question(
                 self,
@@ -1870,7 +2027,11 @@ class MapEditorWindow(QMainWindow):
         event.accept()
 
 
+# --- CLI Entrypoint ---
+
+
 def main(args=None):
+    """Parse CLI arguments (stripping ROS 2 `--ros-args`), create `QApplication`, and launch."""
     # Strip ROS 2 --ros-args when launched via `ros2 run` or `ros2 launch`
     raw_argv = list(sys.argv[1:])
     try:
@@ -1898,6 +2059,7 @@ def main(args=None):
         action='store_true',
         help='Disable live ROS 2 bridge (pure offline editor mode)',
     )
+    # Forward unknown flags (e.g. `-platform offscreen`) straight to Qt's QApplication.
     parsed, qt_args = parser.parse_known_args(raw_argv)
 
     app = QApplication([sys.argv[0]] + qt_args)

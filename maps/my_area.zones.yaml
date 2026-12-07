@@ -1,0 +1,45 @@
+# Kerfus semantic map areas — editable with `ros2 run kerfus_nav map_editor`
+version: 1
+frame_id: map
+map: my_area.yaml
+zones:
+- id: idle_area
+  name: Idle_area
+  aliases:
+  - dom
+  - home.wait
+  description: ''
+  color: '#38bdf8'
+  goal:
+    x: 4.0
+    y: 3.19
+    yaw: 0.0
+  polygon:
+  - - 1.6705
+    - 0.7629
+  - - 5.031
+    - 0.6348
+  - - 4.962
+    - 3.8377
+  - - 1.6705
+    - 3.8475
+- id: closet
+  name: closet
+  aliases:
+  - cabinet
+  - closet
+  description: ''
+  color: '#4ade80'
+  goal:
+    x: 0.68
+    y: 1.99
+    yaw: 0.0
+  polygon:
+  - - 0.017
+    - 1.3386
+  - - 1.3448
+    - 1.3386
+  - - 1.3448
+    - 2.6501
+  - - 0.017
+    - 2.6501

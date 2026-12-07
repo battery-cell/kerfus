@@ -4,6 +4,18 @@
 Each ROS 2 map (`<name>.yaml` + `<name>.pgm`) can have a companion semantic zones
 file (`<name>.zones.yaml`) describing named rooms/areas, aliases, free-text
 descriptions, polygon boundaries, and Nav2 target goal poses.
+
+How this script works:
+1. Map & Zone I/O: Loads ROS 2 occupancy maps (`.yaml` + `.pgm`/`.png`) and
+   companion `.zones.yaml` files into `OccupancyMapData` and `MapZone` objects,
+   and converts between image pixels and ROS `map`-frame world meters.
+2. Geometry & Safe Goals: Provides 2D polygon utilities (point-in-polygon,
+   area, centroid) and a clearance-aware breadth-first search to pick an
+   obstacle-free Nav2 goal inside a zone.
+3. Natural-Language Matching: Normalizes spoken or typed text, enforces an
+   optional wake word, classifies control/patrol/navigation intents, and
+   scores candidate zones by name, alias, and description keywords to return
+   a structured `VoiceCommandResult`.
 """
 
 from collections import deque
@@ -19,6 +31,8 @@ import numpy as np
 from PIL import Image
 
 
+# --- Constants & Text-Normalization Patterns ---
+
 DEFAULT_ZONE_COLORS = [
     '#38bdf8',  # sky blue
     '#4ade80',  # green
@@ -30,6 +44,7 @@ DEFAULT_ZONE_COLORS = [
     '#f87171',  # coral red
 ]
 
+# Filler words ignored when comparing descriptive tokens so matching focuses on meaningful nouns/adjectives.
 STOP_WORDS = {
     'a', 'an', 'the', 'to', 'at', 'in', 'on', 'into', 'over', 'by', 'near',
     'for', 'of', 'with', 'from', 'that', 'this', 'there', 'here', 'where',
@@ -39,6 +54,7 @@ STOP_WORDS = {
     'spot', 'location', 'point', 'section', 'way', 'back',
 }
 
+# Leading conversational / navigation phrases stripped before matching a destination name.
 NAV_PREFIX_PATTERNS = [
     r'^(?:hey|hi|ok|okay)\s+',
     r'^(?:kerfus|robot)\s+',
@@ -51,7 +67,10 @@ NAV_PREFIX_PATTERNS = [
 ]
 
 
+# --- Path & Identifier Helpers ---
+
 def slugify(text: str) -> str:
+    """Convert a human-readable zone name into a lowercase snake_case identifier."""
     slug = re.sub(r'[^a-z0-9]+', '_', (text or '').strip().lower()).strip('_')
     return slug or 'area'
 
@@ -63,6 +82,8 @@ def default_zones_path_for_map(map_yaml_path: str) -> str:
         return f'{base}.zones.yaml'
     return f'{map_yaml_path}.zones.yaml'
 
+
+# --- Data Models: Semantic Zones & Occupancy Maps ---
 
 @dataclass
 class MapZone:
@@ -79,6 +100,7 @@ class MapZone:
     goal_yaw: float = 0.0
 
     def to_dict(self) -> Dict[str, Any]:
+        """Serialize this zone into a plain dictionary suitable for YAML export."""
         return {
             'id': self.id,
             'name': self.name,
@@ -95,14 +117,18 @@ class MapZone:
 
     @classmethod
     def from_dict(cls, raw: Dict[str, Any], fallback_idx: int = 0) -> 'MapZone':
+        """Construct a `MapZone` from a parsed YAML dictionary, applying safe defaults."""
         name = str(raw.get('name') or f'Area {fallback_idx + 1}').strip()
         zone_id = str(raw.get('id') or slugify(name)).strip()
+
+        # Accept aliases as either a comma-separated string or a YAML list.
         aliases_raw = raw.get('aliases') or []
         if isinstance(aliases_raw, str):
             aliases = [a.strip() for a in aliases_raw.split(',') if a.strip()]
         else:
             aliases = [str(a).strip() for a in aliases_raw if str(a).strip()]
 
+        # Accept polygon vertices as either [x, y] pairs or {'x': ..., 'y': ...} mappings.
         poly_raw = raw.get('polygon') or []
         polygon: List[Tuple[float, float]] = []
         for pt in poly_raw:
@@ -111,6 +137,7 @@ class MapZone:
             elif isinstance(pt, dict) and 'x' in pt and 'y' in pt:
                 polygon.append((float(pt['x']), float(pt['y'])))
 
+        # Fall back to the polygon centroid if no explicit goal pose was saved.
         goal_raw = raw.get('goal') or {}
         if 'x' in goal_raw and 'y' in goal_raw:
             gx = float(goal_raw['x'])
@@ -138,6 +165,7 @@ class MapZone:
         )
 
     def copy(self) -> 'MapZone':
+        """Return an independent deep-enough copy of this zone (useful for undo stacks)."""
         return MapZone(
             id=self.id,
             name=self.name,
@@ -169,20 +197,25 @@ class OccupancyMapData:
 
     @property
     def height(self) -> int:
+        """Map image height in pixels (number of rows)."""
         return int(self.pixels.shape[0])
 
     @property
     def width(self) -> int:
+        """Map image width in pixels (number of columns)."""
         return int(self.pixels.shape[1])
 
     def pixel_to_world(self, px: float, py: float) -> Tuple[float, float]:
         """Convert image pixel coordinates (col, row) to ROS `map` world (x, y) meters."""
+        # Image row 0 is at the top (max world Y), whereas ROS world Y points upward from
+        # `origin_y` at the bottom edge. The +0.5 offset maps each pixel index to its cell center.
         wx = self.origin_x + (px + 0.5) * self.resolution
         wy = self.origin_y + ((self.height - 1.0 - py) + 0.5) * self.resolution
         return wx, wy
 
     def world_to_pixel(self, wx: float, wy: float) -> Tuple[float, float]:
         """Convert ROS `map` world (x, y) meters to image pixel coordinates (col, row)."""
+        # Exact inverse of `pixel_to_world`: flips the Y axis back into top-down image rows.
         px = (wx - self.origin_x) / self.resolution - 0.5
         py = (self.height - 1.0) - ((wy - self.origin_y) / self.resolution - 0.5)
         return px, py
@@ -192,6 +225,7 @@ class OccupancyMapData:
         if px < 0 or px >= self.width or py < 0 or py >= self.height:
             return 'unknown'
         val = float(self.pixels[py, px])
+        # By default (negate == 0), bright pixels (255) are free space and dark pixels (0) are walls.
         occ = (val / 255.0) if self.negate else ((255.0 - val) / 255.0)
         if occ > self.occupied_thresh:
             return 'occupied'
@@ -200,13 +234,16 @@ class OccupancyMapData:
         return 'unknown'
 
     def is_free_pixel(self, px: int, py: int) -> bool:
+        """Return True if the pixel at `(px, py)` is classified as free space."""
         return self.cell_state(px, py) == 'free'
 
     def save_image(self, output_path: Optional[str] = None) -> str:
+        """Write the grayscale occupancy grid back to disk (binary P5 PGM or Pillow format)."""
         target = output_path or self.image_path
         os.makedirs(os.path.dirname(os.path.abspath(target)), exist_ok=True)
         img = Image.fromarray(self.pixels.astype(np.uint8), mode='L')
         if target.lower().endswith('.pgm'):
+            # Write a clean binary PGM (magic "P5") directly so nav2_map_server loads it without issues.
             with open(target, 'wb') as f:
                 f.write(f'P5\n{self.width} {self.height}\n255\n'.encode('ascii'))
                 f.write(self.pixels.astype(np.uint8).tobytes())
@@ -216,12 +253,15 @@ class OccupancyMapData:
         return target
 
 
+# --- Map & Zone File I/O ---
+
 def load_ros_map(yaml_path: str) -> OccupancyMapData:
     """Load a standard ROS 2 / Nav2 map `.yaml` and its referenced `.pgm`/`.png` image."""
     abs_yaml = os.path.abspath(os.path.expanduser(yaml_path))
     with open(abs_yaml, 'r', encoding='utf-8') as f:
         meta = yaml.safe_load(f) or {}
 
+    # Relative image paths in ROS map YAML files are resolved relative to the YAML file's folder.
     image_rel = str(meta['image'])
     image_path = (
         image_rel
@@ -248,7 +288,7 @@ def load_ros_map(yaml_path: str) -> OccupancyMapData:
 
 
 def load_zones(zones_yaml_path: str) -> List[MapZone]:
-    """Load semantic map areas from a `.zones.yaml` file."""
+    """Load semantic map areas from a `.zones.yaml` file (returns empty list if missing)."""
     abs_path = os.path.abspath(os.path.expanduser(zones_yaml_path))
     if not os.path.isfile(abs_path):
         return []
@@ -264,7 +304,7 @@ def save_zones(
     map_yaml_path: Optional[str] = None,
     frame_id: str = 'map',
 ) -> str:
-    """Save semantic map areas to a `.zones.yaml` file."""
+    """Save semantic map areas to a `.zones.yaml` file and return its absolute path."""
     abs_path = os.path.abspath(os.path.expanduser(zones_yaml_path))
     os.makedirs(os.path.dirname(abs_path) or '.', exist_ok=True)
     payload: Dict[str, Any] = {
@@ -286,16 +326,22 @@ def save_zones(
     return abs_path
 
 
+# --- 2D Polygon Geometry & Safe Goal Placement ---
+
 def point_in_polygon(x: float, y: float, polygon: Sequence[Tuple[float, float]]) -> bool:
     """Ray-casting point-in-polygon test in 2D world coordinates."""
     n = len(polygon)
     if n < 3:
         return False
+    # Cast a horizontal ray to the right from (x, y) and toggle `inside` each time it crosses
+    # a polygon edge. An odd number of crossings means the point lies inside the polygon.
     inside = False
     j = n - 1
     for i in range(n):
         xi, yi = polygon[i]
         xj, yj = polygon[j]
+        # Edge spans y iff one endpoint is strictly above y and the other is at or below y;
+        # the 1e-12 term prevents division by zero on near-horizontal edges.
         intersects = ((yi > y) != (yj > y)) and (
             x < (xj - xi) * (y - yi) / ((yj - yi) + 1e-12) + xi
         )
@@ -310,6 +356,7 @@ def polygon_area(polygon: Sequence[Tuple[float, float]]) -> float:
     n = len(polygon)
     if n < 3:
         return 0.0
+    # Sum the 2D cross products of consecutive edges: Area = 0.5 * |sum(x_i*y_{i+1} - x_{i+1}*y_i)|.
     acc = 0.0
     for i in range(n):
         x1, y1 = polygon[i]
@@ -319,7 +366,7 @@ def polygon_area(polygon: Sequence[Tuple[float, float]]) -> float:
 
 
 def polygon_centroid(polygon: Sequence[Tuple[float, float]]) -> Tuple[float, float]:
-    """Compute polygon centroid (area-weighted, with vertex-mean fallback)."""
+    """Compute polygon centroid (area-weighted shoelace centroid, with vertex-mean fallback)."""
     n = len(polygon)
     if n == 0:
         return 0.0, 0.0
@@ -328,6 +375,7 @@ def polygon_centroid(polygon: Sequence[Tuple[float, float]]) -> Tuple[float, flo
             sum(p[0] for p in polygon) / n,
             sum(p[1] for p in polygon) / n,
         )
+    # Accumulate twice the signed area (`signed_area`) and weighted edge midpoints.
     signed_area = 0.0
     cx = 0.0
     cy = 0.0
@@ -338,11 +386,13 @@ def polygon_centroid(polygon: Sequence[Tuple[float, float]]) -> Tuple[float, flo
         signed_area += cross
         cx += (x0 + x1) * cross
         cy += (y0 + y1) * cross
+    # Degenerate (zero-area / collinear) polygons fall back to the simple average of vertices.
     if abs(signed_area) < 1e-9:
         return (
             sum(p[0] for p in polygon) / n,
             sum(p[1] for p in polygon) / n,
         )
+    # Since `signed_area` is 2*A, dividing by 3*signed_area equals dividing by 6*A.
     factor = 1.0 / (3.0 * signed_area)
     return cx * factor, cy * factor
 
@@ -353,7 +403,12 @@ def find_safe_goal_in_polygon(
     clearance_m: float = 0.30,
     preferred_point: Optional[Tuple[float, float]] = None,
 ) -> Tuple[float, float]:
-    """Pick an obstacle-free point near the polygon centroid (or preferred_point)."""
+    """Pick an obstacle-free world point near the polygon centroid (or `preferred_point`).
+
+    Uses a 4-connected BFS outward in pixel space across progressively relaxed
+    constraints (inside polygon with full clearance -> half clearance -> single
+    free cell -> outside polygon if necessary) so Nav2 receives a reachable pose.
+    """
     cx, cy = preferred_point if preferred_point is not None else polygon_centroid(polygon)
     if map_data is None:
         return cx, cy
@@ -361,6 +416,7 @@ def find_safe_goal_in_polygon(
     clearance_px = max(1, int(math.ceil(clearance_m / map_data.resolution)))
 
     def has_clearance(px: int, py: int, radius: int) -> bool:
+        """Return True if every pixel in the `(2*radius+1)` square around `(px, py)` is free."""
         if px < radius or px >= map_data.width - radius:
             return False
         if py < radius or py >= map_data.height - radius:
@@ -376,13 +432,13 @@ def find_safe_goal_in_polygon(
     start_px = max(0, min(map_data.width - 1, int(round(start_px_f))))
     start_py = max(0, min(map_data.height - 1, int(round(start_py_f))))
 
-    # Check exact point first
+    # Fast path: keep the exact centroid / preferred point if it is already safe.
     if (not polygon or point_in_polygon(cx, cy, polygon)) and has_clearance(
         start_px, start_py, clearance_px
     ):
         return cx, cy
 
-    # Spiral / BFS search for nearest safe free pixel (preferring inside polygon)
+    # Run BFS outward from the starting pixel, relaxing containment and clearance only if needed.
     for req_inside, req_radius in (
         (True, clearance_px),
         (True, max(1, clearance_px // 2)),
@@ -394,7 +450,7 @@ def find_safe_goal_in_polygon(
             continue
         visited = {(start_px, start_py)}
         queue = deque([(start_px, start_py, 0)])
-        max_steps = 80
+        max_steps = 80  # Cap Manhattan search radius to keep interactive editing responsive.
         while queue:
             px, py, dist = queue.popleft()
             if dist > max_steps:
@@ -425,14 +481,12 @@ def find_zone_containing_point(
     matches = [z for z in zones if len(z.polygon) >= 3 and point_in_polygon(x, y, z.polygon)]
     if not matches:
         return None
+    # Prefer the smallest area so nested zones (e.g., a desk inside an office) win over enclosing rooms.
     matches.sort(key=lambda z: polygon_area(z.polygon))
     return matches[0]
 
 
-# ---------------------------------------------------------------------------
-# Voice / natural-language command parsing and semantic area matching
-# ---------------------------------------------------------------------------
-
+# --- Voice & Natural-Language Command Parsing ---
 
 @dataclass
 class VoiceCommandResult:
@@ -449,6 +503,7 @@ class VoiceCommandResult:
 
 
 def _normalize_text(text: str) -> str:
+    """Lowercase text, drop apostrophes/punctuation, and collapse whitespace."""
     text = (text or '').lower().strip()
     text = re.sub(r"['’`]", '', text)
     text = re.sub(r'[^a-z0-9\s]+', ' ', text)
@@ -457,11 +512,14 @@ def _normalize_text(text: str) -> str:
 
 
 def _content_tokens(text: str) -> List[str]:
+    """Split normalized text into meaningful words, excluding `STOP_WORDS`."""
     return [tok for tok in _normalize_text(text).split() if tok and tok not in STOP_WORDS]
 
 
 def _strip_nav_prefixes(text: str) -> str:
+    """Remove conversational/navigation boilerplate around a destination phrase."""
     cur = text.strip()
+    # Up to 3 passes handle stacked prefixes like "hey kerfus please go to the kitchen".
     for _ in range(3):
         prev = cur
         for pat in NAV_PREFIX_PATTERNS:
@@ -474,13 +532,14 @@ def _strip_nav_prefixes(text: str) -> str:
 
 
 def _score_phrase_against_target(query: str, target: str) -> float:
+    """Compute a similarity score in `[0.0, 1.0]` between a user phrase and a zone name/alias."""
     q = _normalize_text(query)
     t = _normalize_text(target)
     if not q or not t:
         return 0.0
     if q == t:
         return 1.0
-    # Whole-word containment
+    # Whole-word containment handles extra context words (e.g., "the kitchen area" vs "kitchen").
     if re.search(rf'\b{re.escape(t)}\b', q):
         return 0.94
     if re.search(rf'\b{re.escape(q)}\b', t) and len(q) >= 3:
@@ -489,7 +548,8 @@ def _score_phrase_against_target(query: str, target: str) -> float:
     q_toks = _content_tokens(q)
     t_toks = _content_tokens(t)
     if q_toks and t_toks:
-        # Compare each query token fuzzily against target tokens
+        # Score token-level fuzzy overlap (tolerates STT typos like "offis" -> "office")
+        # and blend precision (55%) with recall (45%) so short stray matches do not dominate.
         matched = 0.0
         for qt in q_toks:
             best_tok = max(difflib.SequenceMatcher(None, qt, tt).ratio() for tt in t_toks)
@@ -539,6 +599,7 @@ def _score_zone_match(query: str, zone: MapZone) -> Tuple[float, str]:
                     if qt == dt:
                         r = 1.0
                     elif len(qt) >= 4 and (qt in dt or dt in qt):
+                        # Substring match catches simple inflections (e.g., "charge" / "charging").
                         r = 0.9
                     else:
                         r = difflib.SequenceMatcher(None, qt, dt).ratio()
@@ -549,7 +610,7 @@ def _score_zone_match(query: str, zone: MapZone) -> Tuple[float, str]:
                     hits += best_tok
                     matched_words.append(best_dt)
             if hits > 0:
-                # Favor matching a higher fraction of the user's descriptive query tokens
+                # Cap description scores at 0.91 so direct name/alias matches (>= 0.94) always win ties.
                 desc_score = min(0.91, 0.52 + 0.39 * (hits / len(q_toks)))
                 if desc_score > best_score:
                     best_score = desc_score
@@ -561,7 +622,7 @@ def _score_zone_match(query: str, zone: MapZone) -> Tuple[float, str]:
 def match_best_zone(
     query: str, zones: Sequence[MapZone], min_confidence: float = 0.55
 ) -> Tuple[Optional[MapZone], float, str]:
-    """Find the best matching `MapZone` for a phrase."""
+    """Find the highest-scoring `MapZone` for a phrase if it meets `min_confidence`."""
     if not zones or not _normalize_text(query):
         return None, 0.0, ''
 
@@ -587,7 +648,12 @@ def parse_voice_command(
     wake_word: str = '',
     min_confidence: float = 0.55,
 ) -> VoiceCommandResult:
-    """Interpret a spoken or typed command into a structured navigation intent."""
+    """Interpret a spoken or typed command into a structured navigation intent.
+
+    Evaluation order:
+      wake-word gate -> stop -> where_am_i -> list_zones -> patrol ->
+      multi-stop sequence -> single-area navigation -> unknown.
+    """
     norm = _normalize_text(raw_text)
     if not norm:
         return VoiceCommandResult(
@@ -597,7 +663,7 @@ def parse_voice_command(
             message='Empty command.',
         )
 
-    # Optional wake-word gating
+    # Optional wake-word gating: discard ambient speech that does not address the robot.
     wake_norm = _normalize_text(wake_word)
     if wake_norm:
         wake_re = rf'\b{re.escape(wake_norm)}\b'
@@ -629,7 +695,7 @@ def parse_voice_command(
             message='Wake word heard — waiting for destination.',
         )
 
-    # 1. Stop / cancel commands
+    # 1. Stop / cancel commands (checked first for safety)
     stop_phrases = {
         'stop', 'halt', 'cancel', 'abort', 'freeze', 'wait', 'hold on',
         'stop moving', 'stop robot', 'stop navigation', 'cancel goal', 'pause',
@@ -722,7 +788,7 @@ def parse_voice_command(
                 message=f'Navigating route: {names}.',
             )
 
-    # 6. Single-area navigation
+    # 6. Single-area navigation (try stripped phrase first, then full text if stripping removed a keyword)
     cleaned = _strip_nav_prefixes(norm)
     z, conf, reason = match_best_zone(cleaned, zones, min_confidence=min_confidence)
     if z is None and cleaned != norm:

@@ -1,9 +1,25 @@
 #!/usr/bin/env python3
 """Autonomous area traversal / patrol node for Kerfus traversal mode.
 
-Either loads custom waypoints from a YAML file OR automatically computes a
-safe obstacle-cleared coverage tour over the loaded /map and drives Kerfus
-through every reachable region using Nav2.
+Drives Kerfus continuously (or once) through either a custom YAML waypoint
+list, an auto-generated obstacle-cleared coverage tour of ``/map``, or a
+named polygon zone selected at runtime.
+
+How this script works:
+  1. Inputs: subscribes to ``/map`` (OccupancyGrid, ``TRANSIENT_LOCAL`` QoS),
+     ``/goal_pose`` (PoseStamped, pauses patrol when a user sends a manual RViz
+     goal), ``/kerfus/patrol_control`` (String commands: ``pause``/``stop``,
+     ``resume``, ``patrol_zone:<id_or_name>``), and TF2 (``map -> base_footprint``).
+     Optionally loads waypoints from ``waypoints_file`` and named zones from
+     ``zones_file`` (or derived from ``map_file``).
+  2. Core loop: runs every 1.0 s (``_tick``). On first run without custom
+     waypoints, builds a coverage tour via BFS reachability flood-fill,
+     obstacle-cleared grid sampling, optional polygon filtering, nearest-neighbor
+     ordering, and 2-opt tour shortening. Dispatches waypoints sequentially to
+     Nav2's ``navigate_to_pose`` action, handling pauses, timeouts, manual
+     overrides, and optional looping.
+  3. Outputs: sends ``NavigateToPose`` goals to Nav2 and publishes the tour
+     path and waypoint cylinders on ``/kerfus/waypoints`` (MarkerArray).
 """
 
 from collections import deque
@@ -30,10 +46,17 @@ from kerfus_nav.map_zones import (
 )
 
 
+# --- ROS 2 Node ---
+
+
 class AreaTraverser(Node):
+    """Autonomous waypoint and full-area coverage patrol node using Nav2."""
+
     def __init__(self):
+        """Declare patrol parameters, set up ROS interfaces, and start the patrol timer."""
         super().__init__('area_traverser')
 
+        # --- Parameters ---
         self.declare_parameter('waypoints_file', '')
         self.declare_parameter('zones_file', '')
         self.declare_parameter('map_file', '')
@@ -48,6 +71,7 @@ class AreaTraverser(Node):
         self.waypoints_file = str(self.get_parameter('waypoints_file').value)
         zones_param = str(self.get_parameter('zones_file').value).strip()
         map_param = str(self.get_parameter('map_file').value).strip()
+        # Resolve zones file explicitly, or fall back to the sibling zones file for map_file.
         if zones_param:
             self.zones_file = os.path.abspath(os.path.expanduser(zones_param))
         elif map_param:
@@ -64,6 +88,8 @@ class AreaTraverser(Node):
         self.robot_frame = str(self.get_parameter('robot_frame').value)
         self.map_frame = str(self.get_parameter('map_frame').value)
 
+        # --- ROS Subscriptions, Publishers, TF & Nav2 Action Client ---
+        # TRANSIENT_LOCAL ensures we receive the latched map immediately from map_server.
         map_qos = QoSProfile(
             depth=1,
             reliability=ReliabilityPolicy.RELIABLE,
@@ -82,6 +108,7 @@ class AreaTraverser(Node):
         self.tf_listener = TransformListener(self.tf_buffer, self)
         self.nav_client = ActionClient(self, NavigateToPose, 'navigate_to_pose')
 
+        # --- Patrol State ---
         self.latest_map = None
         self.waypoints = []
         self.current_idx = 0
@@ -99,10 +126,14 @@ class AreaTraverser(Node):
         self.timer = self.create_timer(1.0, self._tick)
         self.get_logger().info('AreaTraverser initialized — waiting for map, localization & Nav2...')
 
+    # --- Topic Callbacks & Patrol Controls ---
+
     def _map_cb(self, msg: OccupancyGrid):
+        """Cache the latest OccupancyGrid published on ``/map``."""
         self.latest_map = msg
 
     def _manual_goal_cb(self, _msg: PoseStamped):
+        """Temporarily yield patrol for 25 seconds when a manual RViz goal is sent."""
         self.get_logger().info(
             'Manual RViz goal detected — pausing autonomous patrol for 25 seconds.'
         )
@@ -110,6 +141,7 @@ class AreaTraverser(Node):
         self.active_goal_handle = None
 
     def _patrol_control_cb(self, msg: String):
+        """Handle runtime patrol commands: ``pause``/``stop``, ``resume``, or ``patrol_zone:<id>``."""
         cmd = (msg.data or '').strip()
         low = cmd.lower()
         if low in ('pause', 'stop'):
@@ -124,6 +156,7 @@ class AreaTraverser(Node):
         elif low == 'resume':
             self.paused = False
             self.finished = False
+            # Leaving a zone patrol clears its polygon and triggers fresh full-map generation.
             if self.active_zone_polygon is not None:
                 self.active_zone_polygon = None
                 self.active_zone_fallback_goal = None
@@ -136,6 +169,7 @@ class AreaTraverser(Node):
             self._start_zone_patrol(zone_id)
 
     def _start_zone_patrol(self, zone_id: str):
+        """Restrict coverage patrol to a named polygon zone loaded from ``zones_file``."""
         if not self.zones_file or not os.path.isfile(self.zones_file):
             self.get_logger().warn(f'Cannot patrol zone "{zone_id}": no zones file available.')
             return
@@ -162,7 +196,10 @@ class AreaTraverser(Node):
         self.next_dispatch_wall = 0.0
         self.get_logger().info(f'Switching patrol to named area "{target.name}".')
 
+    # --- Waypoint Loading & TF Helpers ---
+
     def _load_waypoints_file(self, path: str):
+        """Load custom ``(x, y, yaw)`` patrol waypoints from a YAML file."""
         try:
             with open(path, 'r', encoding='utf-8') as f:
                 raw = yaml.safe_load(f) or {}
@@ -175,7 +212,12 @@ class AreaTraverser(Node):
             self.get_logger().error(f'Failed to load waypoints file {path}: {exc}')
 
     def _get_robot_pose(self):
+        """Look up the robot's current ``(x, y)`` position in ``map_frame`` via TF2.
+
+        Returns ``None`` if localization is not publishing the transform yet.
+        """
         try:
+            # Time() (zero timestamp) fetches the latest available transform in the buffer.
             tf = self.tf_buffer.lookup_transform(
                 self.map_frame, self.robot_frame, rclpy.time.Time()
             )
@@ -183,7 +225,19 @@ class AreaTraverser(Node):
         except TransformException:
             return None
 
+    # --- Coverage Tour Generation ---
+
     def _generate_coverage_waypoints(self, grid: OccupancyGrid, rx: float, ry: float):
+        """Generate an ordered list of obstacle-cleared ``(x, y, yaw)`` coverage waypoints.
+
+        Pipeline:
+          1. BFS flood-fill from the robot's cell to find reachable free space.
+          2. Sample a regular grid at ``waypoint_spacing`` keeping only cells clear
+             of obstacles/unknown space (and inside ``active_zone_polygon`` if set).
+          3. Order waypoints with a greedy nearest-neighbor tour from the robot.
+          4. Shorten the closed tour via 2-opt edge swaps and aim each waypoint's
+             heading toward the next one.
+        """
         width = grid.info.width
         height = grid.info.height
         res = grid.info.resolution
@@ -198,6 +252,7 @@ class AreaTraverser(Node):
         step_cells = max(4, int(round(self.waypoint_spacing / res)))
 
         def is_safe(cx: int, cy: int) -> bool:
+            """Return True if every cell within ``clearance_cells`` of ``(cx, cy)`` is free (0)."""
             if cx < clearance_cells or cx >= width - clearance_cells:
                 return False
             if cy < clearance_cells or cy >= height - clearance_cells:
@@ -212,7 +267,8 @@ class AreaTraverser(Node):
                         return False
             return True
 
-        # Flood-fill reachable free cells from robot pose so we never pick isolated pockets
+        # Step 1: 4-connected BFS flood-fill of traversable cells (0 <= val < 50) from the
+        # robot's current cell so disconnected rooms or pockets are never selected.
         start_x = int(round((rx - ox) / res))
         start_y = int(round((ry - oy) / res))
         start_x = max(0, min(width - 1, start_x))
@@ -230,11 +286,13 @@ class AreaTraverser(Node):
                         reachable.add((nx, ny))
                         q.append((nx, ny))
 
+        # Step 2: Sample candidate waypoints on a uniform grid, offset by half a step.
         raw_points = []
         offset = step_cells // 2
         for cy in range(offset, height - offset, step_cells):
             for cx in range(offset, width - offset, step_cells):
                 if (cx, cy) in reachable and is_safe(cx, cy):
+                    # Convert cell indices to world meters (+0.5 aims at cell center).
                     wx = ox + (cx + 0.5) * res
                     wy = oy + (cy + 0.5) * res
                     if self.active_zone_polygon is not None and not point_in_polygon(
@@ -244,11 +302,12 @@ class AreaTraverser(Node):
                     raw_points.append((wx, wy))
 
         if not raw_points:
+            # Small zones may contain no grid sample; fall back to the zone's anchor goal.
             if self.active_zone_fallback_goal is not None:
                 return [self.active_zone_fallback_goal]
             return []
 
-        # Nearest-neighbor tour starting from current robot pose
+        # Step 3: Build an initial tour greedily by always visiting the closest remaining point.
         remaining = list(raw_points)
         ordered = []
         cur_x, cur_y = rx, ry
@@ -261,7 +320,8 @@ class AreaTraverser(Node):
             ordered.append(nxt)
             cur_x, cur_y = nxt
 
-        # Simple 2-opt tour improvement
+        # Step 4: 2-opt local optimization — uncross pairs of edges (a->b, c->d) by reversing
+        # the segment between them whenever replacing them with (a->c, b->d) shortens the tour.
         n = len(ordered)
         if n >= 4:
             improved = True
@@ -283,7 +343,7 @@ class AreaTraverser(Node):
                             ordered[i + 1 : j + 1] = reversed(ordered[i + 1 : j + 1])
                             improved = True
 
-        # Assign heading toward next waypoint
+        # Assign each waypoint a heading pointing smoothly toward the following waypoint.
         waypoints = []
         for i, (wx, wy) in enumerate(ordered):
             nx, ny = ordered[(i + 1) % n]
@@ -292,10 +352,14 @@ class AreaTraverser(Node):
 
         return waypoints
 
+    # --- RViz Visualization ---
+
     def _publish_markers(self):
+        """Publish the planned patrol path (LINE_STRIP) and waypoint cylinders to RViz."""
         if not self.waypoints:
             return
         ma = MarkerArray()
+        # Prepend DELETEALL so previous waypoint sets are removed cleanly on replan/zone switch.
         clear_m = Marker()
         clear_m.action = Marker.DELETEALL
         ma.markers.append(clear_m)
@@ -330,6 +394,7 @@ class AreaTraverser(Node):
             m.scale.y = 0.22 if is_cur else 0.14
             m.scale.z = 0.16 if is_cur else 0.08
             if is_cur:
+                # Highlight the active target waypoint in green; others in cyan.
                 m.color.r, m.color.g, m.color.b, m.color.a = 0.1, 1.0, 0.3, 0.95
             else:
                 m.color.r, m.color.g, m.color.b, m.color.a = 0.1, 0.7, 0.95, 0.75
@@ -342,7 +407,10 @@ class AreaTraverser(Node):
         ma.markers.append(line)
         self.marker_pub.publish(ma)
 
+    # --- Patrol Loop & Nav2 Action Flow ---
+
     def _tick(self):
+        """Generate waypoints if needed, enforce timeouts/pauses, and send the next goal."""
         if self.finished or self.paused:
             return
         if not self.nav_client.server_is_ready():
@@ -379,6 +447,7 @@ class AreaTraverser(Node):
         self._send_current_waypoint()
 
     def _send_current_waypoint(self):
+        """Send ``self.waypoints[self.current_idx]`` to Nav2's ``NavigateToPose`` action."""
         wx, wy, yaw = self.waypoints[self.current_idx]
         goal = NavigateToPose.Goal()
         goal.pose = PoseStamped()
@@ -386,6 +455,7 @@ class AreaTraverser(Node):
         goal.pose.header.stamp = self.get_clock().now().to_msg()
         goal.pose.pose.position.x = wx
         goal.pose.pose.position.y = wy
+        # Planar Z-axis quaternion: q = (0, 0, sin(yaw/2), cos(yaw/2)).
         goal.pose.pose.orientation.z = math.sin(yaw / 2.0)
         goal.pose.pose.orientation.w = math.cos(yaw / 2.0)
 
@@ -395,10 +465,12 @@ class AreaTraverser(Node):
             f'Traversing to waypoint {self.current_idx + 1}/{len(self.waypoints)}: '
             f'({wx:.2f}, {wy:.2f}, yaw={math.degrees(yaw):.0f} deg)'
         )
+        # Nav2 action flow step 1: submit goal and await acceptance in _goal_response_cb.
         fut = self.nav_client.send_goal_async(goal)
         fut.add_done_callback(self._goal_response_cb)
 
     def _goal_response_cb(self, future):
+        """Handle Nav2 goal acceptance or rejection and attach the result callback."""
         try:
             handle = future.result()
         except Exception as exc:
@@ -412,15 +484,18 @@ class AreaTraverser(Node):
             self._advance_waypoint()
             return
 
+        # Nav2 action flow step 2: goal accepted; await completion in _goal_result_cb.
         self.active_goal_handle = handle
         handle.get_result_async().add_done_callback(self._goal_result_cb)
 
     def _goal_result_cb(self, future):
+        """Handle terminal Nav2 result status (succeeded, canceled, or aborted)."""
         try:
             status = future.result().status
         except Exception:
             status = -1
 
+        # action_msgs/GoalStatus: 4 == SUCCEEDED, 5 == CANCELED.
         if status == 4:
             self.get_logger().info(
                 f'Reached waypoint {self.current_idx + 1}/{len(self.waypoints)}.'
@@ -429,6 +504,7 @@ class AreaTraverser(Node):
             self.next_dispatch_wall = max(self.next_dispatch_wall, time.monotonic() + self.pause_sec)
             self._advance_waypoint()
         elif status == 5:
+            # Do not advance on cancel: yield 25 s for the operator, then retry this waypoint.
             self.get_logger().info(
                 'Waypoint preempted/canceled (manual override) — pausing patrol for 25 seconds.'
             )
@@ -443,6 +519,7 @@ class AreaTraverser(Node):
             self._advance_waypoint()
 
     def _advance_waypoint(self):
+        """Advance to the next waypoint, wrapping around if ``loop_patrol`` is enabled."""
         self.current_idx += 1
         if self.current_idx >= len(self.waypoints):
             if self.loop_patrol:
@@ -453,7 +530,11 @@ class AreaTraverser(Node):
                 self.get_logger().info('Completed full area traversal tour!')
 
 
+# --- Entry Point ---
+
+
 def main(args=None):
+    """Initialize ROS 2 and spin the AreaTraverser node until interrupted."""
     rclpy.init(args=args)
     node = AreaTraverser()
     try:

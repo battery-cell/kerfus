@@ -1,3 +1,37 @@
+"""Launch SLAM mapping and autonomous frontier exploration for Kerfus.
+
+How this script works:
+  Orchestrates the robot base, ``slam_toolbox`` online mapping, Nav2 path
+  planning, optional ``frontier_explorer`` autonomy, and RViz2 in a staged
+  startup sequence:
+    - t = 0.0 s: Robot base — switches between Gazebo (``sim.launch.py`` when
+      ``use_sim:=true``) and real RPi4 drivers (``hardware.launch.py`` when
+      ``use_sim:=false``) — plus RViz2 if ``rviz:=true``.
+    - t = 3.0 s: ``slam_toolbox`` (waits for ``odom -> base_footprint -> laser_frame``
+      TFs and ``/scan`` to become active).
+    - t = 5.0 s: Nav2 navigation stack (waits for SLAM to start publishing
+      ``/map`` and the ``map -> odom`` transform).
+    - t = 9.0 s: ``frontier_explorer`` (waits for Nav2 lifecycle nodes and
+      action servers to finish activating before sending exploration goals).
+
+  In hardware mode (``use_sim:=false``), ``use_lidar_odom`` and
+  ``lidar_odom_freq`` are forwarded to ``hardware.launch.py`` to choose between
+  ``rf2o_laser_odometry`` (laser scan matching) and wheel odometry.
+
+Launch arguments:
+  use_sim           Use Gazebo simulation (``true``) or real RPi4 hardware (``false``).
+  use_lidar_odom    Use ``rf2o_laser_odometry`` on ``/scan`` in hardware mode (default: ``true``).
+  lidar_odom_freq   ``rf2o_laser_odometry`` update rate in Hz (default: ``10.0``).
+  cad_file          Optional .FCStd or .step assembly to import before launching.
+  headless          Run Gazebo without GUI (default: ``false``).
+  rviz              Launch RViz2 visualization (default: ``true``).
+  auto_explore      Run ``frontier_explorer`` to map unknown space automatically (default: ``true``).
+  save_map_path     Optional file prefix to auto-save the map when exploration completes.
+  world             Gazebo world file path (simulation mode).
+  nav2_params_file  Nav2 parameters YAML path.
+  slam_params_file  ``slam_toolbox`` parameters YAML path.
+"""
+
 import os
 
 from ament_index_python.packages import get_package_share_directory
@@ -11,6 +45,8 @@ from launch_ros.parameter_descriptions import ParameterValue
 
 
 def generate_launch_description():
+    """Build the SLAM mapping and autonomous exploration launch description."""
+    # --- Package Paths and Launch Configurations ---
     pkg_share = get_package_share_directory('kerfus_nav')
     slam_share = get_package_share_directory('slam_toolbox')
     nav2_share = get_package_share_directory('nav2_bringup')
@@ -32,6 +68,8 @@ def generate_launch_description():
     nav2_params = LaunchConfiguration('nav2_params_file')
     slam_params = LaunchConfiguration('slam_params_file')
 
+    # --- Robot Base (Simulation vs. Hardware) ---
+    # Exactly one of sim_launch or hw_launch runs based on use_sim.
     sim_launch = IncludeLaunchDescription(
         PythonLaunchDescriptionSource(os.path.join(pkg_share, 'launch', 'sim.launch.py')),
         condition=IfCondition(use_sim),
@@ -52,6 +90,8 @@ def generate_launch_description():
         }.items(),
     )
 
+    # --- Staged SLAM, Nav2, and Autonomous Exploration ---
+    # Wait 3.0 s so simulation/hardware publishes TFs and /scan before SLAM starts.
     slam_launch = TimerAction(
         period=3.0,
         actions=[
@@ -67,6 +107,7 @@ def generate_launch_description():
         ],
     )
 
+    # Wait 5.0 s so slam_toolbox is publishing /map and map->odom before Nav2 starts.
     nav2_launch = TimerAction(
         period=5.0,
         actions=[
@@ -83,6 +124,8 @@ def generate_launch_description():
         ],
     )
 
+    # Wait 9.0 s so Nav2 lifecycle nodes and action servers are active before
+    # frontier_explorer begins sending NavigateToPose goals.
     explorer_node = TimerAction(
         period=9.0,
         actions=[
@@ -100,6 +143,7 @@ def generate_launch_description():
         ],
     )
 
+    # --- Visualization ---
     rviz_node = Node(
         package='rviz2',
         executable='rviz2',
@@ -110,6 +154,7 @@ def generate_launch_description():
         output='screen',
     )
 
+    # --- Launch Arguments and Action List ---
     return LaunchDescription([
         DeclareLaunchArgument('use_sim', default_value='true', description='Use Gazebo simulation (false for real RPi4)'),
         DeclareLaunchArgument('use_lidar_odom', default_value='true', description='Use rf2o_laser_odometry on /scan instead of wheel odometry (hardware mode)'),

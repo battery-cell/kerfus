@@ -1,3 +1,49 @@
+"""Launch localized navigation, autonomous patrol, and voice control on a saved map.
+
+How this script works:
+  Loads an existing 2D occupancy map (required ``map`` argument) and brings up
+  the robot base, Nav2 localization/navigation, optional voice-controlled room
+  navigation, autonomous area patrol, and optional GUIs in a staged sequence:
+    - t = 0.0 s: Robot base — switches between Gazebo (``sim.launch.py`` when
+      ``use_sim:=true``) and real RPi4 drivers (``hardware.launch.py`` when
+      ``use_sim:=false``) — plus ``map_editor`` (if enabled) and RViz2.
+    - t = 4.0 s: Nav2 ``bringup_launch.py`` with ``slam:=False`` (AMCL
+      localization + map server + planners/controllers), waiting for robot TFs
+      and ``/scan`` to come online.
+    - t = 8.0 s: ``voice_navigator`` (if ``voice_control:=true``), waiting for
+      Nav2 action servers and costmaps to finish activating.
+    - t = 10.0 s: ``area_traverser`` (if ``auto_patrol:=true``), starting last
+      so AMCL, Nav2, and voice control are ready before patrol waypoints begin.
+
+  In hardware mode (``use_sim:=false``), ``use_lidar_odom`` and
+  ``lidar_odom_freq`` are forwarded to ``hardware.launch.py`` to choose between
+  ``rf2o_laser_odometry`` and wheel odometry.
+
+Launch arguments:
+  map                 (Required) Full path to the saved map ``.yaml`` file.
+  zones_file          Optional semantic zones ``.zones.yaml`` (blank auto-detects ``<map>.zones.yaml``).
+  use_sim             Use Gazebo simulation (``true``) or real RPi4 hardware (``false``).
+  use_lidar_odom      Use ``rf2o_laser_odometry`` on ``/scan`` in hardware mode (default: ``true``).
+  lidar_odom_freq     ``rf2o_laser_odometry`` update rate in Hz (default: ``10.0``).
+  cad_file            Optional .FCStd or .step assembly to import before launching.
+  headless            Run Gazebo without GUI (default: ``false``).
+  rviz                Launch RViz2 visualization (default: ``true``).
+  auto_patrol         Autonomously traverse coverage/custom waypoints (default: ``true``).
+  loop_patrol         Continuously loop the traversal tour (default: ``true``).
+  waypoints_file      Optional custom waypoints YAML (blank generates an auto coverage tour).
+  waypoint_spacing_m  Spacing between auto-generated coverage waypoints in meters (default: ``1.6``).
+  voice_control       Launch ``voice_navigator`` for spoken/semantic room goals (default: ``true``).
+  voice_backend       Speech-to-text backend (``auto``, ``vosk``, ``faster_whisper``, ``whisper``, ``google``, ``sphinx``, ``none``).
+  vosk_model_path     Optional path to an unpacked Vosk model directory.
+  whisper_model       Whisper model size (default: ``tiny.en``).
+  wake_word           Optional wake word required before spoken commands.
+  enable_microphone   Enable live microphone capture (default: ``true``).
+  enable_tts          Enable spoken confirmation feedback (default: ``true``).
+  map_editor          Also launch the interactive PyQt5 semantic map editor (default: ``false``).
+  world               Gazebo world file path (simulation mode).
+  nav2_params_file    Nav2 parameters YAML path.
+"""
+
 import os
 
 from ament_index_python.packages import get_package_share_directory
@@ -11,6 +57,8 @@ from launch_ros.parameter_descriptions import ParameterValue
 
 
 def generate_launch_description():
+    """Build the localized traversal and voice-navigation launch description."""
+    # --- Package Paths and Launch Configurations ---
     pkg_share = get_package_share_directory('kerfus_nav')
     nav2_share = get_package_share_directory('nav2_bringup')
 
@@ -41,6 +89,8 @@ def generate_launch_description():
     world = LaunchConfiguration('world')
     nav2_params = LaunchConfiguration('nav2_params_file')
 
+    # --- Robot Base (Simulation vs. Hardware) ---
+    # Exactly one of sim_launch or hw_launch runs based on use_sim.
     sim_launch = IncludeLaunchDescription(
         PythonLaunchDescriptionSource(os.path.join(pkg_share, 'launch', 'sim.launch.py')),
         condition=IfCondition(use_sim),
@@ -61,6 +111,8 @@ def generate_launch_description():
         }.items(),
     )
 
+    # --- Staged Nav2 Localization, Voice Control, and Patrol ---
+    # Wait 4.0 s so Gazebo/hardware TFs and /scan are ready before AMCL & Nav2 start.
     nav2_bringup = TimerAction(
         period=4.0,
         actions=[
@@ -79,6 +131,7 @@ def generate_launch_description():
         ],
     )
 
+    # Wait 10.0 s so Nav2, AMCL, and voice_navigator are fully active before patrol begins.
     traverser_node = TimerAction(
         period=10.0,
         actions=[
@@ -100,6 +153,7 @@ def generate_launch_description():
         ],
     )
 
+    # Wait 8.0 s so Nav2 action servers are available when voice_navigator starts listening.
     voice_nav_node = TimerAction(
         period=8.0,
         actions=[
@@ -124,6 +178,7 @@ def generate_launch_description():
         ],
     )
 
+    # --- Optional GUIs (Map Editor and RViz2) ---
     map_editor_node = Node(
         package='kerfus_nav',
         executable='map_editor',
@@ -143,6 +198,7 @@ def generate_launch_description():
         output='screen',
     )
 
+    # --- Launch Arguments and Action List ---
     return LaunchDescription([
         DeclareLaunchArgument('map', description='Full path to saved map .yaml file'),
         DeclareLaunchArgument('zones_file', default_value='', description='Optional semantic areas .zones.yaml (blank = auto-detect <map>.zones.yaml)'),

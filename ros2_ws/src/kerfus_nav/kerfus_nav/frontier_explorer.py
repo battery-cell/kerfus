@@ -1,9 +1,22 @@
 #!/usr/bin/env python3
 """Autonomous frontier exploration node for Kerfus mapping mode.
 
-Detects free-to-unknown frontiers on /map, filters for obstacle clearance,
-picks the best reachable frontier cluster, and drives there using Nav2's
-NavigateToPose action until all reachable areas are mapped.
+Finds boundaries between explored free space and unexplored unknown space
+("frontiers") on ``/map``, scores candidate clusters by size and distance, and
+drives Kerfus to each one via Nav2 until all reachable areas are mapped.
+
+How this script works:
+  1. Inputs: subscribes to ``/map`` (OccupancyGrid, ``TRANSIENT_LOCAL`` QoS)
+     and looks up the robot's current pose in ``map`` frame via TF2.
+  2. Core loop: runs every 1.5 s (``_tick``). While idle, detects frontier
+     cells, groups them into 8-connected clusters via BFS, selects an
+     obstacle-cleared point near each cluster's centroid, ranks reachable
+     clusters, and sends the best goal to Nav2's ``navigate_to_pose`` action.
+     Timed-out, rejected, or failed goals are blacklisted. Once 3 consecutive
+     ticks find no remaining frontiers, exploration ends and optionally saves
+     the map via ``save_map``.
+  3. Outputs: dispatches ``NavigateToPose`` goals to Nav2 and publishes RViz
+     frontier markers on ``/kerfus/frontiers`` (MarkerArray).
 """
 
 from collections import deque
@@ -22,10 +35,17 @@ from tf2_ros import Buffer, TransformException, TransformListener
 from visualization_msgs.msg import Marker, MarkerArray
 
 
+# --- ROS 2 Node ---
+
+
 class FrontierExplorer(Node):
+    """Autonomous SLAM exploration node driven by free-to-unknown frontiers."""
+
     def __init__(self):
+        """Declare exploration parameters, wire ROS interfaces, and start the timer."""
         super().__init__('frontier_explorer')
 
+        # --- Parameters ---
         self.declare_parameter('min_frontier_size', 6)
         self.declare_parameter('clearance_m', 0.25)
         self.declare_parameter('min_goal_distance_m', 0.40)
@@ -48,6 +68,8 @@ class FrontierExplorer(Node):
         self.robot_frame = str(self.get_parameter('robot_frame').value)
         self.map_frame = str(self.get_parameter('map_frame').value)
 
+        # --- ROS Subscriptions, Publishers, TF & Nav2 Action Client ---
+        # TRANSIENT_LOCAL ensures we immediately receive the latest latched SLAM map.
         map_qos = QoSProfile(
             depth=1,
             reliability=ReliabilityPolicy.RELIABLE,
@@ -60,6 +82,7 @@ class FrontierExplorer(Node):
         self.tf_listener = TransformListener(self.tf_buffer, self)
         self.nav_client = ActionClient(self, NavigateToPose, 'navigate_to_pose')
 
+        # --- Exploration State ---
         self.latest_map = None
         self.active_goal_handle = None
         self.active_target = None
@@ -71,11 +94,19 @@ class FrontierExplorer(Node):
         self.timer = self.create_timer(1.5, self._tick)
         self.get_logger().info('FrontierExplorer initialized — waiting for /map and Nav2...')
 
+    # --- Map & TF Helpers ---
+
     def _map_cb(self, msg: OccupancyGrid):
+        """Cache the newest OccupancyGrid received from SLAM."""
         self.latest_map = msg
 
     def _get_robot_pose(self):
+        """Look up the robot's current ``(x, y)`` position in ``map_frame`` via TF2.
+
+        Returns ``None`` if the transform is not yet available.
+        """
         try:
+            # Time() (zero timestamp) requests the latest available transform in the TF buffer.
             tf = self.tf_buffer.lookup_transform(
                 self.map_frame, self.robot_frame, rclpy.time.Time()
             )
@@ -84,12 +115,21 @@ class FrontierExplorer(Node):
             return None
 
     def _is_blacklisted(self, x: float, y: float) -> bool:
+        """Return True if ``(x, y)`` falls within ``blacklist_radius`` of a failed target."""
         for bx, by in self.blacklist:
             if math.hypot(x - bx, y - by) < self.blacklist_radius:
                 return True
         return False
 
+    # --- Frontier Detection & Clustering ---
+
     def _find_frontiers(self, grid: OccupancyGrid):
+        """Detect, cluster, and obstacle-filter frontiers in an OccupancyGrid.
+
+        Returns a list of ``(world_x, world_y, cluster_size)`` tuples for every
+        cluster that meets ``min_frontier_size`` and contains at least one cell
+        clear of obstacles.
+        """
         width = grid.info.width
         height = grid.info.height
         res = grid.info.resolution
@@ -103,6 +143,7 @@ class FrontierExplorer(Node):
         clearance_cells = max(1, int(math.ceil(self.clearance_m / res)))
 
         def is_clear_of_obstacles(cx: int, cy: int) -> bool:
+            """Return True if no occupied cell (>= 50) lies within ``clearance_cells``."""
             x0 = max(0, cx - clearance_cells)
             x1 = min(width - 1, cx + clearance_cells)
             y0 = max(0, cy - clearance_cells)
@@ -114,6 +155,8 @@ class FrontierExplorer(Node):
                         return False
             return True
 
+        # Step 1: Collect frontier cells — known free (0) cells with at least one
+        # 4-connected unknown (-1) neighbor. Skip the 1-cell border to avoid bounds checks.
         frontier_cells = set()
         for y in range(1, height - 1):
             row = y * width
@@ -128,7 +171,8 @@ class FrontierExplorer(Node):
                 ):
                     frontier_cells.add((x, y))
 
-        # Cluster 8-connected frontier cells
+        # Step 2: Group adjacent frontier cells into 8-connected clusters using BFS
+        # so diagonal segments along an angled scan edge stay merged into one frontier.
         visited = set()
         clusters = []
         for cell in frontier_cells:
@@ -152,7 +196,8 @@ class FrontierExplorer(Node):
             if len(cluster) < self.min_frontier_size:
                 continue
 
-            # Pick a clear cell inside the cluster closest to its centroid
+            # Step 3: Pick a representative target cell inside the cluster that is
+            # closest to the cluster centroid while still meeting obstacle clearance.
             mx = sum(c[0] for c in cluster) / len(cluster)
             my = sum(c[1] for c in cluster) / len(cluster)
             cluster.sort(key=lambda c: (c[0] - mx) ** 2 + (c[1] - my) ** 2)
@@ -166,14 +211,19 @@ class FrontierExplorer(Node):
             if chosen is None:
                 continue
 
+            # Convert grid indices to world meters (+0.5 aims at the center of the cell).
             wx = ox + (chosen[0] + 0.5) * res
             wy = oy + (chosen[1] + 0.5) * res
             clusters.append((wx, wy, len(cluster)))
 
         return clusters
 
+    # --- RViz Visualization ---
+
     def _publish_markers(self, clusters, chosen=None):
+        """Publish RViz spheres for all frontier clusters, highlighting the active target."""
         ma = MarkerArray()
+        # Prepend DELETEALL so stale markers from previous ticks disappear cleanly.
         clear_marker = Marker()
         clear_marker.action = Marker.DELETEALL
         ma.markers.append(clear_marker)
@@ -196,6 +246,7 @@ class FrontierExplorer(Node):
             m.scale.y = scale
             m.scale.z = scale
             if is_chosen:
+                # Bright green for the chosen goal; orange for remaining candidates.
                 m.color.r, m.color.g, m.color.b, m.color.a = 0.1, 1.0, 0.2, 0.95
             else:
                 m.color.r, m.color.g, m.color.b, m.color.a = 1.0, 0.65, 0.0, 0.8
@@ -203,7 +254,10 @@ class FrontierExplorer(Node):
 
         self.marker_pub.publish(ma)
 
+    # --- Map Saving ---
+
     def _save_map(self):
+        """Invoke ``save_map`` automatically on completion if ``auto_save_map_path`` is set."""
         if not self.auto_save_map_path:
             return
         self.get_logger().info(f'Auto-saving explored map to {self.auto_save_map_path} ...')
@@ -221,7 +275,10 @@ class FrontierExplorer(Node):
         except Exception as exc:
             self.get_logger().error(f'Error saving map: {exc}')
 
+    # --- Exploration Loop & Nav2 Action Flow ---
+
     def _tick(self):
+        """Monitor active goal timeouts or select and dispatch the next best frontier."""
         if self.done:
             return
 
@@ -231,7 +288,7 @@ class FrontierExplorer(Node):
         if not self.nav_client.server_is_ready():
             return
 
-        # Monitor active goal timeout
+        # Monitor active goal timeout; cancel and blacklist stalled goals so exploration continues.
         if self.active_goal_handle is not None:
             if time.monotonic() - self.goal_start_wall > self.goal_timeout:
                 self.get_logger().warn('Frontier goal timed out — blacklisting and picking next.')
@@ -253,10 +310,12 @@ class FrontierExplorer(Node):
             dist = math.hypot(wx - rx, wy - ry)
             if dist < self.min_goal_dist or self._is_blacklisted(wx, wy):
                 continue
+            # Utility score favors larger unexplored frontiers while penalizing travel distance.
             score = self.gain_weight * size - self.distance_weight * dist
             candidates.append((score, wx, wy, size, dist))
 
         if not candidates:
+            # Require 3 consecutive empty ticks before declaring done to ride out brief SLAM updates.
             self.no_frontier_streak += 1
             self._publish_markers(clusters, None)
             if self.no_frontier_streak >= 3:
@@ -275,6 +334,8 @@ class FrontierExplorer(Node):
         self._send_goal(rx, ry, gx, gy, gsize, gdist)
 
     def _send_goal(self, rx: float, ry: float, gx: float, gy: float, size: int, dist: float):
+        """Send an asynchronous Nav2 ``NavigateToPose`` goal facing toward the frontier."""
+        # Orient the robot along the vector from its current pose to the frontier target.
         yaw = math.atan2(gy - ry, gx - rx)
         goal = NavigateToPose.Goal()
         goal.pose = PoseStamped()
@@ -282,6 +343,7 @@ class FrontierExplorer(Node):
         goal.pose.header.stamp = self.get_clock().now().to_msg()
         goal.pose.pose.position.x = gx
         goal.pose.pose.position.y = gy
+        # Planar Z-axis quaternion: q = (0, 0, sin(yaw/2), cos(yaw/2)).
         goal.pose.pose.orientation.z = math.sin(yaw / 2.0)
         goal.pose.pose.orientation.w = math.cos(yaw / 2.0)
 
@@ -290,10 +352,12 @@ class FrontierExplorer(Node):
         self.get_logger().info(
             f'Exploring frontier ({gx:.2f}, {gy:.2f}) | size={size} cells | dist={dist:.2f} m'
         )
+        # Nav2 action flow step 1: submit goal and await acceptance in _goal_response_cb.
         fut = self.nav_client.send_goal_async(goal)
         fut.add_done_callback(self._goal_response_cb)
 
     def _goal_response_cb(self, future):
+        """Handle Nav2 goal acceptance or rejection, then subscribe to the final result."""
         try:
             goal_handle = future.result()
         except Exception as exc:
@@ -309,11 +373,13 @@ class FrontierExplorer(Node):
             self.active_target = None
             return
 
+        # Nav2 action flow step 2: goal accepted; wait asynchronously for navigation result.
         self.active_goal_handle = goal_handle
         res_fut = goal_handle.get_result_async()
         res_fut.add_done_callback(self._goal_result_cb)
 
     def _goal_result_cb(self, future):
+        """Process the terminal Nav2 result, blacklisting targets that did not succeed."""
         try:
             status = future.result().status
         except Exception:
@@ -331,7 +397,11 @@ class FrontierExplorer(Node):
         self.active_target = None
 
 
+# --- Entry Point ---
+
+
 def main(args=None):
+    """Initialize ROS 2 and spin the FrontierExplorer node until interrupted."""
     rclpy.init(args=args)
     node = FrontierExplorer()
     try:

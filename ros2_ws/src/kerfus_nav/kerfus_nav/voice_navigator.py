@@ -6,6 +6,19 @@ visualizes them in RViz2 on `/kerfus/zones`, listens for spoken commands via
 microphone (Vosk / faster-whisper / Whisper / SpeechRecognition) and on the
 `/kerfus/voice_command` topic, and drives Kerfus via Nav2 `NavigateToPose`.
 
+How this script works:
+1. Inputs: Accepts natural-language commands from three sources — live microphone
+   (`ContinuousMicListener`), the `/kerfus/voice_command` (`std_msgs/String`) topic,
+   and an optional stdin CLI — and watches the `.zones.yaml` file on disk for edits.
+2. Core Logic: Drains incoming commands on a ROS 2 timer thread, parses intents and
+   target zones via `parse_voice_command`, and manages a FIFO route queue (`_route_queue`)
+   for single- or multi-stop Nav2 `navigate_to_pose` goals (plus TF2 lookups for
+   "where am I?" queries).
+3. Outputs: Sends `NavigateToPose` action goals to Nav2, publishes JSON parse status
+   to `/kerfus/voice_status`, sends pause/resume/stop/zone commands to
+   `/kerfus/patrol_control`, publishes RViz2 `MarkerArray` visuals on `/kerfus/zones`,
+   and speaks confirmations via `TextToSpeech`.
+
 Usage:
   ros2 run kerfus_nav voice_navigator --ros-args \
     -p zones_file:=/home/lemon/freecadprojects/kerfus/maps/kerfus_arena.zones.yaml
@@ -45,7 +58,10 @@ from kerfus_nav.speech_engine import (
 )
 
 
+# --- Visualization Helpers ---
+
 def _hex_to_rgb01(hex_color: str) -> Tuple[float, float, float]:
+    """Convert a `#RRGGBB` hex string to normalized `(r, g, b)` floats in `[0.0, 1.0]`."""
     h = (hex_color or '#38bdf8').lstrip('#')
     if len(h) != 6:
         return 0.22, 0.74, 0.97
@@ -59,10 +75,16 @@ def _hex_to_rgb01(hex_color: str) -> Tuple[float, float, float]:
         return 0.22, 0.74, 0.97
 
 
+# --- ROS 2 Voice Navigator Node ---
+
 class VoiceNavigator(Node):
+    """ROS 2 node that maps voice/text commands to semantic map zones and Nav2 goals."""
+
     def __init__(self):
+        """Declare parameters, wire up ROS 2 interfaces, load zones, and start listeners."""
         super().__init__('voice_navigator')
 
+        # Declare configurable parameters (zones/map path, STT backend, VAD, wake word, frames).
         self.declare_parameter('zones_file', '')
         self.declare_parameter('map_file', '')
         self.declare_parameter('voice_backend', 'auto')
@@ -80,6 +102,7 @@ class VoiceNavigator(Node):
         self.declare_parameter('map_frame', 'map')
         self.declare_parameter('robot_frame', 'base_footprint')
 
+        # Resolve the `.zones.yaml` path either directly or alongside the provided `.yaml` map.
         zones_param = str(self.get_parameter('zones_file').value).strip()
         map_param = str(self.get_parameter('map_file').value).strip()
         if zones_param:
@@ -106,7 +129,7 @@ class VoiceNavigator(Node):
         self.map_frame = str(self.get_parameter('map_frame').value)
         self.robot_frame = str(self.get_parameter('robot_frame').value)
 
-        # ROS interfaces
+        # ROS interfaces (topics, TF2 lookup buffer, and Nav2 action client)
         self.cmd_sub = self.create_subscription(
             String, '/kerfus/voice_command', self._topic_command_cb, 10
         )
@@ -121,7 +144,9 @@ class VoiceNavigator(Node):
         # Zone & navigation state
         self.zones: List[MapZone] = []
         self._zones_mtime: float = -1.0
+        # Thread-safe inbox bridging mic/CLI worker threads into the ROS 2 executor thread.
         self._pending_commands: queue.Queue = queue.Queue()
+        # FIFO queue of upcoming zones for multi-stop routes ("kitchen then office").
         self._route_queue: deque = deque()
         self._active_goal_handle = None
         self._active_zone: Optional[MapZone] = None
@@ -137,6 +162,7 @@ class VoiceNavigator(Node):
         if self.enable_cli:
             threading.Thread(target=self._cli_input_loop, daemon=True).start()
 
+        # Drain queued commands quickly (~6.7 Hz) and check for `.zones.yaml` edits every 2 s.
         self.cmd_timer = self.create_timer(0.15, self._process_pending_commands)
         self.reload_timer = self.create_timer(2.0, self._periodic_refresh)
 
@@ -146,7 +172,10 @@ class VoiceNavigator(Node):
             f'topic=/kerfus/voice_command'
         )
 
+    # --- Speech & Live Zones Hot-Reload ---
+
     def _init_speech(self):
+        """Initialize the STT backend and start continuous background microphone listening."""
         if not self.enable_microphone:
             self.get_logger().info('Microphone listening disabled (using /kerfus/voice_command topic).')
             return
@@ -180,6 +209,7 @@ class VoiceNavigator(Node):
             )
 
     def _update_vocab_hints(self):
+        """Refresh STT vocabulary prompts with current zone names, aliases, and key verbs."""
         if self.recognizer is None:
             return
         phrases = ['go to', 'drive to', 'stop', 'cancel', 'patrol', 'where are you']
@@ -189,6 +219,7 @@ class VoiceNavigator(Node):
         self.recognizer.set_vocabulary_hints(phrases)
 
     def _reload_zones_if_changed(self, force: bool = False):
+        """Hot-reload `.zones.yaml` whenever its modification timestamp changes on disk."""
         if not self.zones_path or not os.path.isfile(self.zones_path):
             if force and self.zones_path:
                 self.get_logger().warn(
@@ -202,6 +233,7 @@ class VoiceNavigator(Node):
         except OSError:
             return
 
+        # Skip parsing if the file has not been saved since our last load.
         if not force and mtime == self._zones_mtime:
             return
 
@@ -219,16 +251,21 @@ class VoiceNavigator(Node):
             self.get_logger().error(f'Failed to reload zones from {self.zones_path}: {exc}')
 
     def _periodic_refresh(self):
+        """Timer callback: hot-reload zones if modified and republish RViz2 markers for late joiners."""
         self._reload_zones_if_changed(force=False)
         if self.zones:
             self._publish_zone_markers()
 
+    # --- Command Ingestion & Intent Dispatch ---
+
     def _topic_command_cb(self, msg: String):
+        """Queue an incoming `/kerfus/voice_command` message for processing."""
         text = (msg.data or '').strip()
         if text:
             self._pending_commands.put(('topic', text))
 
     def _cli_input_loop(self):
+        """Background thread reading typed commands from stdin when `enable_cli` is True."""
         self.get_logger().info('Interactive voice CLI active — type a command and press Enter.')
         while rclpy.ok():
             try:
@@ -242,26 +279,30 @@ class VoiceNavigator(Node):
                 break
 
     def _process_pending_commands(self):
+        """Drain the cross-thread command queue on the ROS 2 executor thread."""
         while True:
             try:
                 source, raw_text = self._pending_commands.get_nowait()
             except queue.Empty:
                 break
-            # Topic & CLI commands bypass wake-word requirement so explicit programmatic calls always work
+            # Topic & CLI commands bypass wake-word requirement so explicit programmatic calls always work.
             wake = self.wake_word if source == 'mic' else ''
             self._handle_command(source, raw_text, wake_word=wake)
 
     def _publish_status(self, payload: dict):
+        """Publish a JSON-encoded status dictionary to `/kerfus/voice_status`."""
         msg = String()
         msg.data = json.dumps(payload)
         self.status_pub.publish(msg)
 
     def _send_patrol_control(self, cmd: str):
+        """Publish a control command (`pause`, `resume`, `stop`, `patrol_zone:<id>`) to `/kerfus/patrol_control`."""
         msg = String()
         msg.data = cmd
         self.patrol_pub.publish(msg)
 
     def _handle_command(self, source: str, raw_text: str, wake_word: str = ''):
+        """Parse a raw command string, publish status, and execute the resulting intent."""
         result: VoiceCommandResult = parse_voice_command(
             raw_text,
             self.zones,
@@ -327,6 +368,7 @@ class VoiceNavigator(Node):
             return
 
         if result.intent in ('navigate', 'navigate_sequence') and result.zones_sequence:
+            # Pause any background patrol node so it does not compete for Nav2 goals.
             self._send_patrol_control('pause')
             self._route_queue.clear()
             for z in result.zones_sequence:
@@ -342,7 +384,10 @@ class VoiceNavigator(Node):
         # Unknown
         self.tts.speak('Sorry, I did not recognize that area.')
 
+    # --- Nav2 Goal Queueing & Action Callbacks ---
+
     def _cancel_active_goal(self):
+        """Request asynchronous cancellation of any currently executing Nav2 goal."""
         if self._active_goal_handle is not None:
             try:
                 self._active_goal_handle.cancel_goal_async()
@@ -351,6 +396,7 @@ class VoiceNavigator(Node):
             self._active_goal_handle = None
 
     def _dispatch_next_route_stop(self):
+        """Pop the next queued `MapZone` and send its goal pose to Nav2 `navigate_to_pose`."""
         if not self._route_queue:
             self._active_zone = None
             self._publish_zone_markers()
@@ -373,6 +419,7 @@ class VoiceNavigator(Node):
         goal.pose.header.stamp = self.get_clock().now().to_msg()
         goal.pose.pose.position.x = float(zone.goal_x)
         goal.pose.pose.position.y = float(zone.goal_y)
+        # Convert 2D heading angle (yaw around Z) into a planar quaternion (x=0, y=0).
         goal.pose.pose.orientation.z = math.sin(float(zone.goal_yaw) / 2.0)
         goal.pose.pose.orientation.w = math.cos(float(zone.goal_yaw) / 2.0)
 
@@ -384,6 +431,7 @@ class VoiceNavigator(Node):
         fut.add_done_callback(self._goal_response_cb)
 
     def _goal_response_cb(self, future):
+        """Handle Nav2 goal acceptance; on rejection, skip ahead to the next queued stop."""
         try:
             handle = future.result()
         except Exception as exc:
@@ -403,6 +451,7 @@ class VoiceNavigator(Node):
         handle.get_result_async().add_done_callback(self._goal_result_cb)
 
     def _goal_result_cb(self, future):
+        """Handle Nav2 goal completion and advance multi-stop routes unless explicitly canceled."""
         try:
             status = future.result().status
         except Exception:
@@ -411,12 +460,14 @@ class VoiceNavigator(Node):
         finished_zone = self._active_zone
         self._active_goal_handle = None
 
+        # action_msgs/GoalStatus values: 4 = STATUS_SUCCEEDED, 5 = STATUS_CANCELED.
         if status == 4:  # SUCCEEDED
             name = finished_zone.name if finished_zone else 'destination'
             self.get_logger().info(f'Arrived at "{name}"!')
             self.tts.speak(f'Arrived at {name}.')
             self._dispatch_next_route_stop()
         elif status == 5:  # CANCELED
+            # Do not advance the route queue when a goal was canceled by a new command or "stop".
             self.get_logger().info('Navigation goal canceled.')
         else:
             name = finished_zone.name if finished_zone else 'destination'
@@ -424,7 +475,10 @@ class VoiceNavigator(Node):
             self.tts.speak(f'Could not reach {name}.')
             self._dispatch_next_route_stop()
 
+    # --- Localization & RViz2 Visualization ---
+
     def _report_current_location(self):
+        """Look up the robot pose via TF2 and announce its enclosing (or nearest) map zone."""
         try:
             tf = self.tf_buffer.lookup_transform(
                 self.map_frame, self.robot_frame, rclpy.time.Time()
@@ -453,7 +507,9 @@ class VoiceNavigator(Node):
         self.tts.speak(msg)
 
     def _publish_zone_markers(self):
+        """Publish RViz2 polygon outlines, goal arrows, and floating labels to `/kerfus/zones`."""
         ma = MarkerArray()
+        # Start with DELETEALL so deleted or renamed zones do not leave ghost markers in RViz2.
         clear_m = Marker()
         clear_m.action = Marker.DELETEALL
         ma.markers.append(clear_m)
@@ -463,9 +519,10 @@ class VoiceNavigator(Node):
 
         for idx, z in enumerate(self.zones):
             is_active = z.id == active_id
+            # Highlight the active destination in bright green; otherwise use the zone's saved color.
             r, g, b = (0.15, 1.0, 0.35) if is_active else _hex_to_rgb01(z.color)
 
-            # 1. Polygon boundary outline
+            # 1. Polygon boundary outline (append first vertex again to close the loop)
             if len(z.polygon) >= 3:
                 poly_m = Marker()
                 poly_m.header.frame_id = self.map_frame
@@ -522,12 +579,16 @@ class VoiceNavigator(Node):
         self.marker_pub.publish(ma)
 
     def destroy_node(self):
+        """Stop the background microphone listener cleanly before shutting down the node."""
         if self.mic_listener is not None:
             self.mic_listener.stop()
         super().destroy_node()
 
 
+# --- Entrypoint ---
+
 def main(args=None):
+    """Initialize rclpy, spin the `VoiceNavigator` node until interrupted, and clean up."""
     rclpy.init(args=args)
     node = VoiceNavigator()
     try:

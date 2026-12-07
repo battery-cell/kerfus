@@ -35,6 +35,7 @@ setup(
             'import_cad = kerfus_nav.import_cad:main',
             'map_editor = kerfus_nav.map_editor:main',
             'voice_navigator = kerfus_nav.voice_navigator:main',
+            'quick_start = kerfus_nav.quick_start:main',
         ],
     },
 )
