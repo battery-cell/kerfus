@@ -1,0 +1,23 @@
+running develop
+running egg_info
+writing kerfus_nav.egg-info/PKG-INFO
+writing dependency_links to kerfus_nav.egg-info/dependency_links.txt
+writing entry points to kerfus_nav.egg-info/entry_points.txt
+writing requirements to kerfus_nav.egg-info/requires.txt
+writing top-level names to kerfus_nav.egg-info/top_level.txt
+reading manifest file 'kerfus_nav.egg-info/SOURCES.txt'
+writing manifest file 'kerfus_nav.egg-info/SOURCES.txt'
+running build_ext
+Creating /home/lemon/freecadprojects/kerfus/ros2_ws/install/kerfus_nav/lib/python3.10/site-packages/kerfus-nav.egg-link (link to .)
+Installing area_traverser script to /home/lemon/freecadprojects/kerfus/ros2_ws/install/kerfus_nav/lib/kerfus_nav
+Installing frontier_explorer script to /home/lemon/freecadprojects/kerfus/ros2_ws/install/kerfus_nav/lib/kerfus_nav
+Installing import_cad script to /home/lemon/freecadprojects/kerfus/ros2_ws/install/kerfus_nav/lib/kerfus_nav
+Installing map_editor script to /home/lemon/freecadprojects/kerfus/ros2_ws/install/kerfus_nav/lib/kerfus_nav
+Installing quick_start script to /home/lemon/freecadprojects/kerfus/ros2_ws/install/kerfus_nav/lib/kerfus_nav
+Installing save_map script to /home/lemon/freecadprojects/kerfus/ros2_ws/install/kerfus_nav/lib/kerfus_nav
+Installing serial_diff_drive script to /home/lemon/freecadprojects/kerfus/ros2_ws/install/kerfus_nav/lib/kerfus_nav
+Installing voice_navigator script to /home/lemon/freecadprojects/kerfus/ros2_ws/install/kerfus_nav/lib/kerfus_nav
+
+Installed /home/lemon/freecadprojects/kerfus/ros2_ws/build/kerfus_nav
+running symlink_data
+symbolically linking /home/lemon/freecadprojects/kerfus/ros2_ws/build/kerfus_nav/meshes/parts/getriebe_motor_left.stl -> /home/lemon/freecadprojects/kerfus/ros2_ws/install/kerfus_nav/share/kerfus_nav/meshes/parts

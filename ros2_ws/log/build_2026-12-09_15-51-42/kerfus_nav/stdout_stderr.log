@@ -1,0 +1,56 @@
+running develop
+running egg_info
+creating kerfus_nav.egg-info
+writing kerfus_nav.egg-info/PKG-INFO
+writing dependency_links to kerfus_nav.egg-info/dependency_links.txt
+writing entry points to kerfus_nav.egg-info/entry_points.txt
+writing requirements to kerfus_nav.egg-info/requires.txt
+writing top-level names to kerfus_nav.egg-info/top_level.txt
+writing manifest file 'kerfus_nav.egg-info/SOURCES.txt'
+reading manifest file 'kerfus_nav.egg-info/SOURCES.txt'
+writing manifest file 'kerfus_nav.egg-info/SOURCES.txt'
+running build_ext
+Creating /home/lemon/freecadprojects/kerfus/ros2_ws/install/kerfus_nav/lib/python3.10/site-packages/kerfus-nav.egg-link (link to .)
+Installing area_traverser script to /home/lemon/freecadprojects/kerfus/ros2_ws/install/kerfus_nav/lib/kerfus_nav
+Installing frontier_explorer script to /home/lemon/freecadprojects/kerfus/ros2_ws/install/kerfus_nav/lib/kerfus_nav
+Installing import_cad script to /home/lemon/freecadprojects/kerfus/ros2_ws/install/kerfus_nav/lib/kerfus_nav
+Installing map_editor script to /home/lemon/freecadprojects/kerfus/ros2_ws/install/kerfus_nav/lib/kerfus_nav
+Installing quick_start script to /home/lemon/freecadprojects/kerfus/ros2_ws/install/kerfus_nav/lib/kerfus_nav
+Installing save_map script to /home/lemon/freecadprojects/kerfus/ros2_ws/install/kerfus_nav/lib/kerfus_nav
+Installing serial_diff_drive script to /home/lemon/freecadprojects/kerfus/ros2_ws/install/kerfus_nav/lib/kerfus_nav
+Installing voice_navigator script to /home/lemon/freecadprojects/kerfus/ros2_ws/install/kerfus_nav/lib/kerfus_nav
+
+Installed /home/lemon/freecadprojects/kerfus/ros2_ws/build/kerfus_nav
+running symlink_data
+creating /home/lemon/freecadprojects/kerfus/ros2_ws/install/kerfus_nav/share/ament_index
+creating /home/lemon/freecadprojects/kerfus/ros2_ws/install/kerfus_nav/share/ament_index/resource_index
+creating /home/lemon/freecadprojects/kerfus/ros2_ws/install/kerfus_nav/share/ament_index/resource_index/packages
+symbolically linking /home/lemon/freecadprojects/kerfus/ros2_ws/build/kerfus_nav/resource/kerfus_nav -> /home/lemon/freecadprojects/kerfus/ros2_ws/install/kerfus_nav/share/ament_index/resource_index/packages
+symbolically linking /home/lemon/freecadprojects/kerfus/ros2_ws/build/kerfus_nav/package.xml -> /home/lemon/freecadprojects/kerfus/ros2_ws/install/kerfus_nav/share/kerfus_nav
+creating /home/lemon/freecadprojects/kerfus/ros2_ws/install/kerfus_nav/share/kerfus_nav/launch
+symbolically linking /home/lemon/freecadprojects/kerfus/ros2_ws/build/kerfus_nav/launch/hardware.launch.py -> /home/lemon/freecadprojects/kerfus/ros2_ws/install/kerfus_nav/share/kerfus_nav/launch
+symbolically linking /home/lemon/freecadprojects/kerfus/ros2_ws/build/kerfus_nav/launch/traverse.launch.py -> /home/lemon/freecadprojects/kerfus/ros2_ws/install/kerfus_nav/share/kerfus_nav/launch
+symbolically linking /home/lemon/freecadprojects/kerfus/ros2_ws/build/kerfus_nav/launch/sim.launch.py -> /home/lemon/freecadprojects/kerfus/ros2_ws/install/kerfus_nav/share/kerfus_nav/launch
+symbolically linking /home/lemon/freecadprojects/kerfus/ros2_ws/build/kerfus_nav/launch/mapping.launch.py -> /home/lemon/freecadprojects/kerfus/ros2_ws/install/kerfus_nav/share/kerfus_nav/launch
+creating /home/lemon/freecadprojects/kerfus/ros2_ws/install/kerfus_nav/share/kerfus_nav/urdf
+symbolically linking /home/lemon/freecadprojects/kerfus/ros2_ws/build/kerfus_nav/urdf/kerfus.urdf.xacro -> /home/lemon/freecadprojects/kerfus/ros2_ws/install/kerfus_nav/share/kerfus_nav/urdf
+symbolically linking /home/lemon/freecadprojects/kerfus/ros2_ws/build/kerfus_nav/urdf/cad_geometry.xacro -> /home/lemon/freecadprojects/kerfus/ros2_ws/install/kerfus_nav/share/kerfus_nav/urdf
+symbolically linking /home/lemon/freecadprojects/kerfus/ros2_ws/build/kerfus_nav/urdf/kerfus_gazebo.xacro -> /home/lemon/freecadprojects/kerfus/ros2_ws/install/kerfus_nav/share/kerfus_nav/urdf
+creating /home/lemon/freecadprojects/kerfus/ros2_ws/install/kerfus_nav/share/kerfus_nav/meshes
+symbolically linking /home/lemon/freecadprojects/kerfus/ros2_ws/build/kerfus_nav/meshes/lidar.stl -> /home/lemon/freecadprojects/kerfus/ros2_ws/install/kerfus_nav/share/kerfus_nav/meshes
+symbolically linking /home/lemon/freecadprojects/kerfus/ros2_ws/build/kerfus_nav/meshes/chassis.stl -> /home/lemon/freecadprojects/kerfus/ros2_ws/install/kerfus_nav/share/kerfus_nav/meshes
+symbolically linking /home/lemon/freecadprojects/kerfus/ros2_ws/build/kerfus_nav/meshes/wheel.stl -> /home/lemon/freecadprojects/kerfus/ros2_ws/install/kerfus_nav/share/kerfus_nav/meshes
+creating /home/lemon/freecadprojects/kerfus/ros2_ws/install/kerfus_nav/share/kerfus_nav/meshes/parts
+symbolically linking /home/lemon/freecadprojects/kerfus/ros2_ws/build/kerfus_nav/meshes/parts/getriebe_motor_left.stl -> /home/lemon/freecadprojects/kerfus/ros2_ws/install/kerfus_nav/share/kerfus_nav/meshes/parts
+symbolically linking /home/lemon/freecadprojects/kerfus/ros2_ws/build/kerfus_nav/meshes/parts/getriebe_motor_right.stl -> /home/lemon/freecadprojects/kerfus/ros2_ws/install/kerfus_nav/share/kerfus_nav/meshes/parts
+symbolically linking /home/lemon/freecadprojects/kerfus/ros2_ws/build/kerfus_nav/meshes/parts/raspberry_pi_4_model_b.stl -> /home/lemon/freecadprojects/kerfus/ros2_ws/install/kerfus_nav/share/kerfus_nav/meshes/parts
+symbolically linking /home/lemon/freecadprojects/kerfus/ros2_ws/build/kerfus_nav/meshes/parts/esp32_cyd_display.stl -> /home/lemon/freecadprojects/kerfus/ros2_ws/install/kerfus_nav/share/kerfus_nav/meshes/parts
+creating /home/lemon/freecadprojects/kerfus/ros2_ws/install/kerfus_nav/share/kerfus_nav/config
+symbolically linking /home/lemon/freecadprojects/kerfus/ros2_ws/build/kerfus_nav/config/cad_metadata.yaml -> /home/lemon/freecadprojects/kerfus/ros2_ws/install/kerfus_nav/share/kerfus_nav/config
+symbolically linking /home/lemon/freecadprojects/kerfus/ros2_ws/build/kerfus_nav/config/mapper_params_online_async.yaml -> /home/lemon/freecadprojects/kerfus/ros2_ws/install/kerfus_nav/share/kerfus_nav/config
+symbolically linking /home/lemon/freecadprojects/kerfus/ros2_ws/build/kerfus_nav/config/nav2_params.yaml -> /home/lemon/freecadprojects/kerfus/ros2_ws/install/kerfus_nav/share/kerfus_nav/config
+symbolically linking /home/lemon/freecadprojects/kerfus/ros2_ws/build/kerfus_nav/config/sample_waypoints.yaml -> /home/lemon/freecadprojects/kerfus/ros2_ws/install/kerfus_nav/share/kerfus_nav/config
+creating /home/lemon/freecadprojects/kerfus/ros2_ws/install/kerfus_nav/share/kerfus_nav/worlds
+symbolically linking /home/lemon/freecadprojects/kerfus/ros2_ws/build/kerfus_nav/worlds/kerfus_arena.world -> /home/lemon/freecadprojects/kerfus/ros2_ws/install/kerfus_nav/share/kerfus_nav/worlds
+creating /home/lemon/freecadprojects/kerfus/ros2_ws/install/kerfus_nav/share/kerfus_nav/rviz
+symbolically linking /home/lemon/freecadprojects/kerfus/ros2_ws/build/kerfus_nav/rviz/kerfus_nav.rviz -> /home/lemon/freecadprojects/kerfus/ros2_ws/install/kerfus_nav/share/kerfus_nav/rviz

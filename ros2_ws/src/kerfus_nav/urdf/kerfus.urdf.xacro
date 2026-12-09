@@ -45,13 +45,8 @@
       <material name="kerfus_white"/>
     </visual>
     <xacro:kerfus_cad_extra_visuals/>
-    <!-- Collision box lifted slightly above floor so chassis never drags in Gazebo -->
-    <collision>
-      <origin xyz="0.0 0.0 ${chassis_coll_z}" rpy="0.0 0.0 0.0"/>
-      <geometry>
-        <box size="${chassis_length} ${chassis_width} ${chassis_coll_height}"/>
-      </geometry>
-    </collision>
+    <!-- Collision geometry (auto-split around open LiDAR waist on tall frames) -->
+    <xacro:kerfus_chassis_collision/>
     <inertial>
       <origin xyz="0.0 0.0 0.030" rpy="0.0 0.0 0.0"/>
       <mass value="${chassis_mass}"/>

@@ -3,6 +3,7 @@ area_traverser = kerfus_nav.area_traverser:main
 frontier_explorer = kerfus_nav.frontier_explorer:main
 import_cad = kerfus_nav.import_cad:main
 map_editor = kerfus_nav.map_editor:main
+quick_start = kerfus_nav.quick_start:main
 save_map = kerfus_nav.save_map:main
 serial_diff_drive = kerfus_nav.serial_diff_drive:main
 voice_navigator = kerfus_nav.voice_navigator:main

@@ -121,12 +121,12 @@ def guess_material(label: str) -> tuple:
     low = label.lower()
     if re.search(r'(motor|getriebe|gear|servo)', low):
         return 'kerfus_metal', 'Gazebo/Grey'
+    if re.search(r'(screen|display|face|visor)', low):
+        return 'kerfus_dark', 'Gazebo/Black'
     if re.search(r'(raspberry|rpi|pcb|board|arduino|esp32)', low):
         return 'kerfus_pcb', 'Gazebo/Green'
     if re.search(r'(plate|bracket|mount|connector)', low):
         return 'kerfus_silver', 'Gazebo/Grey'
-    if re.search(r'(screen|display|face|visor)', low):
-        return 'kerfus_dark', 'Gazebo/Black'
     if re.search(r'(lidar|laser)', low):
         return 'kerfus_accent', 'Gazebo/Blue'
     return 'kerfus_white', 'Gazebo/White'
@@ -686,14 +686,51 @@ def import_assembly(
     total_half_y = max(chassis_width / 2.0, wheel_separation / 2.0 + wheel_width / 2.0) + 0.01
 
     # Caster geometry sized safely inside chassis length and 0.5 mm above ground
-    caster_radius = min(0.008, max(0.005, wheel_radius * 0.36))
+    caster_radius = min(0.011, max(0.005, min(wheel_radius * 0.36, base_z_offset * 0.5)))
     caster_x_offset = max(0.06, chassis_length * 0.38)
     caster_z_in_base = caster_radius - base_z_offset + 0.0005
 
-    # Collision box lifted slightly above floor so chassis never drags in Gazebo
+    # Collision geometry lifted slightly above floor so chassis never drags in Gazebo.
+    # If the frame rises above the LiDAR scan plane (e.g. tall Kerfus body with an open
+    # 360° LiDAR waist), split collision into lower-base + upper-body volumes so the
+    # simulated Gazebo ray sensor is never occluded by the chassis collision box.
     coll_z_min = max(chassis_z_min + 0.008, 0.008)
     coll_height = max(0.03, chassis_z_max - coll_z_min)
     coll_z_center = coll_z_min + coll_height / 2.0
+
+    if lidar_comps and chassis_z_max > lidar_z + 0.04 and lidar_z - 0.042 > coll_z_min + 0.02:
+        low_z_max = lidar_z - 0.042
+        low_h = low_z_max - coll_z_min
+        low_zc = coll_z_min + low_h / 2.0
+        high_z_min = lidar_z + 0.032
+        high_h = max(0.02, chassis_z_max - high_z_min)
+        high_zc = high_z_min + high_h / 2.0
+        coll_radius = min(chassis_length, chassis_width) / 2.0
+        chassis_collision_xml = (
+            f'    <!-- Lower drive base collision (below 360° LiDAR scan plane) -->\n'
+            f'    <collision name="chassis_lower_collision">\n'
+            f'      <origin xyz="0.0 0.0 {low_zc:.4f}" rpy="0.0 0.0 0.0"/>\n'
+            f'      <geometry>\n'
+            f'        <cylinder radius="{coll_radius:.4f}" length="{low_h:.4f}"/>\n'
+            f'      </geometry>\n'
+            f'    </collision>\n'
+            f'    <!-- Upper body & shelves collision (above 360° LiDAR scan plane) -->\n'
+            f'    <collision name="chassis_upper_collision">\n'
+            f'      <origin xyz="0.0 0.0 {high_zc:.4f}" rpy="0.0 0.0 0.0"/>\n'
+            f'      <geometry>\n'
+            f'        <cylinder radius="{coll_radius:.4f}" length="{high_h:.4f}"/>\n'
+            f'      </geometry>\n'
+            f'    </collision>'
+        )
+    else:
+        chassis_collision_xml = (
+            f'    <collision name="chassis_collision">\n'
+            f'      <origin xyz="0.0 0.0 {coll_z_center:.4f}" rpy="0.0 0.0 0.0"/>\n'
+            f'      <geometry>\n'
+            f'        <box size="{chassis_length:.4f} {chassis_width:.4f} {coll_height:.4f}"/>\n'
+            f'      </geometry>\n'
+            f'    </collision>'
+        )
 
     # 5. Write auto-generated urdf/cad_geometry.xacro consumed by urdf/kerfus.urdf.xacro
     extra_visual_blocks = []
@@ -737,6 +774,10 @@ def import_assembly(
   <xacro:property name="lidar_y" value="{lidar_y:.4f}"/>
   <xacro:property name="lidar_z" value="{lidar_z:.4f}"/>
   <xacro:property name="lidar_mass" value="0.17"/>
+
+  <xacro:macro name="kerfus_chassis_collision">
+{chassis_collision_xml}
+  </xacro:macro>
 
   <xacro:macro name="kerfus_cad_extra_visuals">
 {extra_visuals_xml}

@@ -11,6 +11,7 @@ kerfus_nav/frontier_explorer.py
 kerfus_nav/import_cad.py
 kerfus_nav/map_editor.py
 kerfus_nav/map_zones.py
+kerfus_nav/quick_start.py
 kerfus_nav/save_map.py
 kerfus_nav/serial_diff_drive.py
 kerfus_nav/speech_engine.py
@@ -29,9 +30,9 @@ launch/traverse.launch.py
 meshes/chassis.stl
 meshes/lidar.stl
 meshes/wheel.stl
-meshes/parts/connector_plate.stl
-meshes/parts/getriebe_motor_v001.stl
-meshes/parts/getriebe_motor_v1.stl
+meshes/parts/esp32_cyd_display.stl
+meshes/parts/getriebe_motor_left.stl
+meshes/parts/getriebe_motor_right.stl
 meshes/parts/raspberry_pi_4_model_b.stl
 resource/kerfus_nav
 rviz/kerfus_nav.rviz

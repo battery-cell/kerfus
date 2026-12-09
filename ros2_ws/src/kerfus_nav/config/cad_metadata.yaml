@@ -1,72 +1,72 @@
-source_cad: /home/lemon/freecadprojects/kerfus/Kerfus_corpus.FCStd
+source_cad: /home/lemon/freecadprojects/kerfus/Kerfus_Frame_v2.FCStd
 unit_scale_applied: 0.001
 chassis:
-  length_m: 0.3447
-  width_m: 0.28
-  height_m: 0.08
-  facets: 8580
+  length_m: 0.4
+  width_m: 0.4
+  height_m: 0.9
+  facets: 27993
 wheels:
-  radius_m: 0.022
-  width_m: 0.02
-  separation_m: 0.2993
-  axle_z_in_base_m: 0.0199
+  radius_m: 0.0663
+  width_m: 0.024
+  separation_m: 0.35
+  axle_z_in_base_m: 0.0443
 lidar:
-  x_m: 0.0041
+  x_m: 0.0291
   y_m: 0.0
-  z_m: 0.126
+  z_m: 0.165
 nav2_footprint_half_extents_m:
-- 0.182
-- 0.17
+- 0.21
+- 0.21
 extra_parts:
-- slug: getriebe_motor_v1
-  label: Getriebe Motor v1
-  mesh: package://kerfus_nav/meshes/parts/getriebe_motor_v1.stl
-  facets: 8774
+- slug: getriebe_motor_left
+  label: Getriebe_Motor_Left
+  mesh: package://kerfus_nav/meshes/parts/getriebe_motor_left.stl
+  facets: 8858
   urdf_material: kerfus_metal
   gazebo_material: Gazebo/Grey
   bbox_m:
-  - -0.02
+  - -0.0987
   - 0.02
-  - 0.1072
-  - 0.1596
-  - -0.0001
-  - 0.1186
-- slug: getriebe_motor_v001
-  label: Getriebe Motor v001
-  mesh: package://kerfus_nav/meshes/parts/getriebe_motor_v001.stl
-  facets: 8774
+  - 0.124
+  - 0.1765
+  - 0.0243
+  - 0.0643
+- slug: getriebe_motor_right
+  label: Getriebe_Motor_Right
+  mesh: package://kerfus_nav/meshes/parts/getriebe_motor_right.stl
+  facets: 8858
   urdf_material: kerfus_metal
   gazebo_material: Gazebo/Grey
   bbox_m:
-  - -0.02
+  - -0.0987
   - 0.02
-  - -0.1596
-  - -0.1072
-  - -0.0001
-  - 0.1186
+  - -0.1765
+  - -0.124
+  - 0.0243
+  - 0.0643
 - slug: raspberry_pi_4_model_b
-  label: Raspberry Pi 4 Model B
+  label: Raspberry_Pi_4_Model_B
   mesh: package://kerfus_nav/meshes/parts/raspberry_pi_4_model_b.stl
-  facets: 57818
+  facets: 58057
   urdf_material: kerfus_pcb
   gazebo_material: Gazebo/Green
   bbox_m:
-  - -0.0425
-  - 0.0465
+  - -0.0575
+  - 0.0315
   - -0.0304
   - 0.028
-  - 0.0219
-  - 0.0418
-- slug: connector_plate
-  label: connector_plate
-  mesh: package://kerfus_nav/meshes/parts/connector_plate.stl
-  facets: 1388
-  urdf_material: kerfus_silver
-  gazebo_material: Gazebo/Grey
+  - 0.0739
+  - 0.0938
+- slug: esp32_cyd_display
+  label: ESP32_CYD_Display
+  mesh: package://kerfus_nav/meshes/parts/esp32_cyd_display.stl
+  facets: 716
+  urdf_material: kerfus_dark
+  gazebo_material: Gazebo/Black
   bbox_m:
-  - -0.0525
-  - 0.0525
-  - -0.038
-  - 0.038
-  - 0.08
-  - 0.085
+  - 0.1425
+  - 0.1642
+  - -0.043
+  - 0.043
+  - 0.7906
+  - 0.8402

@@ -1,0 +1,59 @@
+# Kerfus semantic map areas — editable with `ros2 run kerfus_nav map_editor`
+version: 1
+frame_id: map
+map: my_map.yaml
+zones:
+- id: long_corridoor
+  name: long corridoor
+  aliases: []
+  description: ''
+  color: '#38bdf8'
+  goal:
+    x: 3.27
+    y: -0.0
+    yaw: 0.0
+  polygon:
+  - - 1.7756
+    - -3.7458
+  - - 4.7668
+    - -3.7458
+  - - 4.7668
+    - 3.7453
+  - - 1.7756
+    - 3.7453
+- id: green_room_with_pillar
+  name: green room with pillar
+  aliases: []
+  description: ''
+  color: '#4ade80'
+  goal:
+    x: -1.7052
+    y: 2.6468
+    yaw: 0.0
+  polygon:
+  - - -4.7097
+    - 1.5218
+  - - 1.2992
+    - 1.5218
+  - - 1.2992
+    - 3.7718
+  - - -4.7097
+    - 3.7718
+- id: fat_corridoor
+  name: fat corridoor
+  aliases: []
+  description: ''
+  color: '#fb923c'
+  goal:
+    x: -1.7479
+    y: -0.9752
+    yaw: 0.0
+  polygon:
+  - - -4.7626
+    - -3.7458
+  - - 1.2462
+    - -3.7458
+  - - 1.2462
+    - 1.0453
+  - - -4.7626
+    - 1.0453
