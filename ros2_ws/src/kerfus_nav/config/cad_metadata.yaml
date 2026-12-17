@@ -1,72 +1,254 @@
-source_cad: /home/lemon/freecadprojects/kerfus/Kerfus_Frame_v2.FCStd
+source_cad: /home/lemon/freecadprojects/kerfus/Kerfus_Micro_v4.FCStd
 unit_scale_applied: 0.001
 chassis:
-  length_m: 0.4
-  width_m: 0.4
-  height_m: 0.9
-  facets: 27993
+  length_m: 0.218
+  width_m: 0.144
+  height_m: 0.092
+  facets: 21124
 wheels:
-  radius_m: 0.0663
-  width_m: 0.024
-  separation_m: 0.35
-  axle_z_in_base_m: 0.0443
+  radius_m: 0.0385
+  width_m: 0.018
+  separation_m: 0.164
+  axle_z_in_base_m: 0.025
 lidar:
-  x_m: 0.0291
+  x_m: 0.0131
   y_m: 0.0
-  z_m: 0.165
+  z_m: 0.133
 nav2_footprint_half_extents_m:
-- 0.21
-- 0.21
+- 0.123
+- 0.101
 extra_parts:
 - slug: getriebe_motor_left
   label: Getriebe_Motor_Left
   mesh: package://kerfus_nav/meshes/parts/getriebe_motor_left.stl
-  facets: 8858
+  facets: 8774
   urdf_material: kerfus_metal
   gazebo_material: Gazebo/Grey
   bbox_m:
   - -0.0987
   - 0.02
-  - 0.124
-  - 0.1765
-  - 0.0243
-  - 0.0643
+  - 0.0335
+  - 0.086
+  - 0.005
+  - 0.045
 - slug: getriebe_motor_right
   label: Getriebe_Motor_Right
   mesh: package://kerfus_nav/meshes/parts/getriebe_motor_right.stl
-  facets: 8858
+  facets: 8774
   urdf_material: kerfus_metal
   gazebo_material: Gazebo/Grey
   bbox_m:
   - -0.0987
   - 0.02
-  - -0.1765
-  - -0.124
-  - 0.0243
-  - 0.0643
+  - -0.086
+  - -0.0335
+  - 0.005
+  - 0.045
 - slug: raspberry_pi_4_model_b
   label: Raspberry_Pi_4_Model_B
   mesh: package://kerfus_nav/meshes/parts/raspberry_pi_4_model_b.stl
-  facets: 58057
+  facets: 57817
   urdf_material: kerfus_pcb
   gazebo_material: Gazebo/Green
   bbox_m:
-  - -0.0575
-  - 0.0315
-  - -0.0304
-  - 0.028
-  - 0.0739
-  - 0.0938
-- slug: esp32_cyd_display
-  label: ESP32_CYD_Display
-  mesh: package://kerfus_nav/meshes/parts/esp32_cyd_display.stl
-  facets: 716
+  - -0.044
+  - 0.045
+  - 0.006
+  - 0.0644
+  - 0.0539
+  - 0.0738
+- slug: caster_front_mount
+  label: Caster_Front_Mount
+  mesh: package://kerfus_nav/meshes/parts/caster_front_mount.stl
+  facets: 3200
+  urdf_material: kerfus_silver
+  gazebo_material: Gazebo/Grey
+  bbox_m:
+  - 0.0784
+  - 0.0936
+  - -0.0102
+  - 0.0102
+  - -0.0135
+  - -0.0
+- slug: caster_rear_mount
+  label: Caster_Rear_Mount
+  mesh: package://kerfus_nav/meshes/parts/caster_rear_mount.stl
+  facets: 3200
+  urdf_material: kerfus_silver
+  gazebo_material: Gazebo/Grey
+  bbox_m:
+  - -0.0936
+  - -0.0784
+  - -0.0102
+  - 0.0102
+  - -0.0135
+  - -0.0
+- slug: battery_12v_3s_liion
+  label: Battery_12V_3S_LiIon
+  mesh: package://kerfus_nav/meshes/parts/battery_12v_3s_liion.stl
+  facets: 16036
+  urdf_material: kerfus_white
+  gazebo_material: Gazebo/White
+  bbox_m:
+  - -0.049
+  - 0.029
+  - -0.0298
+  - 0.0298
+  - 0.0083
+  - 0.033
+- slug: xt60_power_connector
+  label: XT60_Power_Connector
+  mesh: package://kerfus_nav/meshes/parts/xt60_power_connector.stl
+  facets: 2628
+  urdf_material: kerfus_silver
+  gazebo_material: Gazebo/Grey
+  bbox_m:
+  - -0.0815
+  - -0.0535
+  - -0.0058
+  - -0.0015
+  - 0.0107
+  - 0.0293
+- slug: buck_5v_5a_d36v50f5_pcb
+  label: Buck_5V_5A_D36V50F5_PCB
+  mesh: package://kerfus_nav/meshes/parts/buck_5v_5a_d36v50f5_pcb.stl
+  facets: 6330
+  urdf_material: kerfus_pcb
+  gazebo_material: Gazebo/Green
+  bbox_m:
+  - 0.012
+  - 0.0374
+  - -0.034
+  - -0.0086
+  - 0.0537
+  - 0.0632
+- slug: buck_5v_3a_lm2596_pcb
+  label: Buck_5V_3A_LM2596_PCB
+  mesh: package://kerfus_nav/meshes/parts/buck_5v_3a_lm2596_pcb.stl
+  facets: 3920
+  urdf_material: kerfus_pcb
+  gazebo_material: Gazebo/Green
+  bbox_m:
+  - -0.006
+  - 0.0372
+  - -0.062
+  - -0.041
+  - 0.0555
+  - 0.0691
+- slug: motor_driver_l298n_pcb
+  label: Motor_Driver_L298N_PCB
+  mesh: package://kerfus_nav/meshes/parts/motor_driver_l298n_pcb.stl
+  facets: 5184
+  urdf_material: kerfus_metal
+  gazebo_material: Gazebo/Grey
+  bbox_m:
+  - 0.045
+  - 0.088
+  - -0.06
+  - -0.017
+  - 0.0536
+  - 0.0816
+- slug: esp32_devkit_v1_mcu
+  label: ESP32_DevKit_V1_MCU
+  mesh: package://kerfus_nav/meshes/parts/esp32_devkit_v1_mcu.stl
+  facets: 4028
+  urdf_material: kerfus_pcb
+  gazebo_material: Gazebo/Green
+  bbox_m:
+  - 0.0605
+  - 0.0888
+  - 0.0105
+  - 0.063
+  - 0.0535
+  - 0.0667
+- slug: wago_bus_12v_connector
+  label: WAGO_Bus_12V_Connector
+  mesh: package://kerfus_nav/meshes/parts/wago_bus_12v_connector.stl
+  facets: 92
+  urdf_material: kerfus_silver
+  gazebo_material: Gazebo/Grey
+  bbox_m:
+  - -0.0773
+  - -0.0587
+  - -0.058
+  - -0.028
+  - 0.0535
+  - 0.0621
+- slug: wago_bus_gnd_connector
+  label: WAGO_Bus_GND_Connector
+  mesh: package://kerfus_nav/meshes/parts/wago_bus_gnd_connector.stl
+  facets: 92
+  urdf_material: kerfus_silver
+  gazebo_material: Gazebo/Grey
+  bbox_m:
+  - -0.0773
+  - -0.0587
+  - -0.024
+  - 0.0059
+  - 0.0535
+  - 0.0621
+- slug: fuse_holder_10a
+  label: Fuse_Holder_10A
+  mesh: package://kerfus_nav/meshes/parts/fuse_holder_10a.stl
+  facets: 28
+  urdf_material: kerfus_white
+  gazebo_material: Gazebo/White
+  bbox_m:
+  - -0.051
+  - -0.029
+  - -0.055
+  - -0.041
+  - 0.0535
+  - 0.0685
+- slug: cooling_fan_4010
+  label: Cooling_Fan_4010
+  mesh: package://kerfus_nav/meshes/parts/cooling_fan_4010.stl
+  facets: 2192
+  urdf_material: kerfus_white
+  gazebo_material: Gazebo/White
+  bbox_m:
+  - 0.0945
+  - 0.1045
+  - -0.02
+  - 0.02
+  - 0.0475
+  - 0.0875
+- slug: rocker_switch_power
+  label: Rocker_Switch_Power
+  mesh: package://kerfus_nav/meshes/parts/rocker_switch_power.stl
+  facets: 784
+  urdf_material: kerfus_white
+  gazebo_material: Gazebo/White
+  bbox_m:
+  - -0.1134
+  - -0.0904
+  - -0.0495
+  - -0.0345
+  - 0.0595
+  - 0.0804
+- slug: dc_charge_port
+  label: DC_Charge_Port
+  mesh: package://kerfus_nav/meshes/parts/dc_charge_port.stl
+  facets: 500
+  urdf_material: kerfus_white
+  gazebo_material: Gazebo/White
+  bbox_m:
+  - -0.1112
+  - -0.095
+  - 0.0008
+  - 0.0152
+  - 0.0648
+  - 0.0792
+- slug: voltmeter_12v_display
+  label: Voltmeter_12V_Display
+  mesh: package://kerfus_nav/meshes/parts/voltmeter_12v_display.stl
+  facets: 28
   urdf_material: kerfus_dark
   gazebo_material: Gazebo/Black
   bbox_m:
-  - 0.1425
-  - 0.1642
-  - -0.043
-  - 0.043
-  - 0.7906
-  - 0.8402
+  - -0.1108
+  - -0.099
+  - 0.0255
+  - 0.0505
+  - 0.0635
+  - 0.0805

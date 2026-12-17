@@ -43,6 +43,8 @@ from launch.substitutions import LaunchConfiguration
 from launch_ros.actions import Node
 from launch_ros.parameter_descriptions import ParameterValue
 
+from kerfus_nav.gl_compat import gl_fallback_launch_actions
+
 
 def generate_launch_description():
     """Build the SLAM mapping and autonomous exploration launch description."""
@@ -156,6 +158,7 @@ def generate_launch_description():
 
     # --- Launch Arguments and Action List ---
     return LaunchDescription([
+        *gl_fallback_launch_actions(),
         DeclareLaunchArgument('use_sim', default_value='true', description='Use Gazebo simulation (false for real RPi4)'),
         DeclareLaunchArgument('use_lidar_odom', default_value='true', description='Use rf2o_laser_odometry on /scan instead of wheel odometry (hardware mode)'),
         DeclareLaunchArgument('lidar_odom_freq', default_value='10.0', description='rf2o_laser_odometry update frequency in Hz (match /scan rate)'),

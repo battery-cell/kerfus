@@ -1,0 +1,20 @@
+# FreeCAD auto-backups
+*.FCBak
+*.FCStd[0-9]*
+*.fcstd[0-9]*
+
+# Build & tool caches
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.pio/
+.DS_Store
+Thumbs.db
+
+# ROS 2 colcon build outputs (regenerable via colcon build)
+ros2_ws/build/
+ros2_ws/install/
+ros2_ws/log/
+ros2_ws/src/kerfus_nav/build/
+ros2_ws/src/kerfus_nav/install/
+ros2_ws/src/kerfus_nav/log/

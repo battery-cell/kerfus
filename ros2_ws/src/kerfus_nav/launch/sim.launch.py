@@ -37,6 +37,8 @@ from launch.substitutions import Command, LaunchConfiguration
 from launch_ros.actions import Node
 from launch_ros.parameter_descriptions import ParameterValue
 
+from kerfus_nav.gl_compat import gl_fallback_launch_actions
+
 
 # --- Pre-Launch CAD Import Hook ---
 
@@ -123,6 +125,7 @@ def generate_launch_description():
 
     # --- Launch Arguments and Action List ---
     return LaunchDescription([
+        *gl_fallback_launch_actions(),
         DeclareLaunchArgument('cad_file', default_value='', description='Optional FreeCAD (.FCStd) or .step assembly to import before launching'),
         DeclareLaunchArgument('world', default_value=default_world, description='Gazebo world file'),
         DeclareLaunchArgument('headless', default_value='false', description='Run gzserver without GUI'),

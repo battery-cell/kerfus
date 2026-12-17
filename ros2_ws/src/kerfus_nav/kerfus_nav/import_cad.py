@@ -822,19 +822,46 @@ def import_assembly(
             total_half_y,
         )
 
-    # Mirror newly created meshes/configs into installed share dir so new parts work immediately
-    # without requiring a manual `colcon build` after changing cad_file.
+    # Mirror newly created meshes/configs into installed share dir (and symlink-install
+    # build dir, if present) so new parts work immediately without a manual `colcon build`
+    # and stale symlinks never break subsequent `colcon build --symlink-install` runs.
+    sync_dirs = []
     try:
         from ament_index_python.packages import get_package_share_directory
-        share_dir = os.path.realpath(get_package_share_directory('kerfus_nav'))
-        if share_dir != os.path.realpath(pkg_root):
-            share_parts = os.path.join(share_dir, 'meshes', 'parts')
-            os.makedirs(share_parts, exist_ok=True)
-            for old_f in glob.glob(os.path.join(share_parts, '*.stl')):
-                os.remove(old_f)
+        sync_dirs.append(os.path.realpath(get_package_share_directory('kerfus_nav')))
+    except Exception:
+        pass
+
+    # Fallback when run outside a sourced ROS 2 shell (e.g. from FreeCAD Python):
+    # locate sibling <ros2_ws>/install/kerfus_nav/share/kerfus_nav and <ros2_ws>/build/kerfus_nav.
+    pkg_real = os.path.realpath(pkg_root)
+    if os.path.basename(os.path.dirname(pkg_real)) == 'src':
+        ws_root = os.path.dirname(os.path.dirname(pkg_real))
+        for cand_dir in (
+            os.path.join(ws_root, 'install', 'kerfus_nav', 'share', 'kerfus_nav'),
+            os.path.join(ws_root, 'build', 'kerfus_nav'),
+        ):
+            if os.path.isdir(cand_dir):
+                cand_real = os.path.realpath(cand_dir)
+                if cand_real not in sync_dirs:
+                    sync_dirs.append(cand_real)
+
+    for target_dir in sync_dirs:
+        if target_dir == pkg_real:
+            continue
+        try:
+            target_parts = os.path.join(target_dir, 'meshes', 'parts')
+            os.makedirs(target_parts, exist_ok=True)
+            # Remove all existing/dangling .stl files or symlinks before mirroring current parts
+            for name in os.listdir(target_parts):
+                if name.endswith('.stl'):
+                    old_p = os.path.join(target_parts, name)
+                    if os.path.islink(old_p) or os.path.isfile(old_p):
+                        os.unlink(old_p)
             for src_f in glob.glob(os.path.join(parts_dir, '*.stl')):
-                dst_f = os.path.join(share_parts, os.path.basename(src_f))
-                shutil.copy2(src_f, dst_f)
+                dst_f = os.path.join(target_parts, os.path.basename(src_f))
+                if os.path.realpath(src_f) != os.path.realpath(dst_f):
+                    shutil.copy2(src_f, dst_f)
             for rel in (
                 'meshes/chassis.stl',
                 'meshes/wheel.stl',
@@ -844,12 +871,12 @@ def import_assembly(
                 'config/nav2_params.yaml',
             ):
                 src_p = os.path.join(pkg_root, rel)
-                dst_p = os.path.join(share_dir, rel)
+                dst_p = os.path.join(target_dir, rel)
                 if os.path.isfile(src_p) and os.path.realpath(src_p) != os.path.realpath(dst_p):
                     os.makedirs(os.path.dirname(dst_p), exist_ok=True)
                     shutil.copy2(src_p, dst_p)
-    except Exception:
-        pass
+        except Exception:
+            pass
 
     print(f'[import_cad] Imported assembly: {cad_path}')
     print(f'  Chassis: {chassis_length*1000:.1f} x {chassis_width*1000:.1f} x {chassis_height*1000:.1f} mm ({chassis_facets} facets)')
