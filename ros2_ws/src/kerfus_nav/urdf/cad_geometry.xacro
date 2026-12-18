@@ -4,9 +4,9 @@
 
   <xacro:property name="chassis_length" value="0.2180"/>
   <xacro:property name="chassis_width" value="0.1440"/>
-  <xacro:property name="chassis_height" value="0.0920"/>
-  <xacro:property name="chassis_coll_height" value="0.0840"/>
-  <xacro:property name="chassis_coll_z" value="0.0500"/>
+  <xacro:property name="chassis_height" value="0.0850"/>
+  <xacro:property name="chassis_coll_height" value="0.0770"/>
+  <xacro:property name="chassis_coll_z" value="0.0465"/>
   <xacro:property name="chassis_mass" value="1.8"/>
 
   <xacro:property name="wheel_radius" value="0.0385"/>
@@ -23,20 +23,20 @@
 
   <xacro:property name="lidar_x" value="0.0131"/>
   <xacro:property name="lidar_y" value="0.0000"/>
-  <xacro:property name="lidar_z" value="0.1330"/>
+  <xacro:property name="lidar_z" value="0.1260"/>
   <xacro:property name="lidar_mass" value="0.17"/>
 
   <xacro:macro name="kerfus_chassis_collision">
     <collision name="chassis_collision">
-      <origin xyz="0.0 0.0 0.0500" rpy="0.0 0.0 0.0"/>
+      <origin xyz="0.0 0.0 0.0465" rpy="0.0 0.0 0.0"/>
       <geometry>
-        <box size="0.2180 0.1440 0.0840"/>
+        <box size="0.2180 0.1440 0.0770"/>
       </geometry>
     </collision>
   </xacro:macro>
 
   <xacro:macro name="kerfus_cad_extra_visuals">
-    <!-- Imported assembly part: Getriebe_Motor_Left (8774 facets) -->
+    <!-- Imported assembly part: Getriebe_Motor_Left (8858 facets) -->
     <visual name="getriebe_motor_left_visual">
       <origin xyz="0.0 0.0 0.0" rpy="0.0 0.0 0.0"/>
       <geometry>
@@ -44,7 +44,7 @@
       </geometry>
       <material name="kerfus_metal"/>
     </visual>
-    <!-- Imported assembly part: Getriebe_Motor_Right (8774 facets) -->
+    <!-- Imported assembly part: Getriebe_Motor_Right (8858 facets) -->
     <visual name="getriebe_motor_right_visual">
       <origin xyz="0.0 0.0 0.0" rpy="0.0 0.0 0.0"/>
       <geometry>
@@ -52,7 +52,7 @@
       </geometry>
       <material name="kerfus_metal"/>
     </visual>
-    <!-- Imported assembly part: Raspberry_Pi_4_Model_B (57817 facets) -->
+    <!-- Imported assembly part: Raspberry_Pi_4_Model_B (58058 facets) -->
     <visual name="raspberry_pi_4_model_b_visual">
       <origin xyz="0.0 0.0 0.0" rpy="0.0 0.0 0.0"/>
       <geometry>
@@ -60,7 +60,7 @@
       </geometry>
       <material name="kerfus_pcb"/>
     </visual>
-    <!-- Imported assembly part: Caster_Front_Mount (3200 facets) -->
+    <!-- Imported assembly part: Caster_Front_Mount (3208 facets) -->
     <visual name="caster_front_mount_visual">
       <origin xyz="0.0 0.0 0.0" rpy="0.0 0.0 0.0"/>
       <geometry>
@@ -68,7 +68,7 @@
       </geometry>
       <material name="kerfus_silver"/>
     </visual>
-    <!-- Imported assembly part: Caster_Rear_Mount (3200 facets) -->
+    <!-- Imported assembly part: Caster_Rear_Mount (3208 facets) -->
     <visual name="caster_rear_mount_visual">
       <origin xyz="0.0 0.0 0.0" rpy="0.0 0.0 0.0"/>
       <geometry>
@@ -84,7 +84,7 @@
       </geometry>
       <material name="kerfus_white"/>
     </visual>
-    <!-- Imported assembly part: XT60_Power_Connector (2628 facets) -->
+    <!-- Imported assembly part: XT60_Power_Connector (4512 facets) -->
     <visual name="xt60_power_connector_visual">
       <origin xyz="0.0 0.0 0.0" rpy="0.0 0.0 0.0"/>
       <geometry>
@@ -92,19 +92,11 @@
       </geometry>
       <material name="kerfus_silver"/>
     </visual>
-    <!-- Imported assembly part: Buck_5V_5A_D36V50F5_PCB (6330 facets) -->
-    <visual name="buck_5v_5a_d36v50f5_pcb_visual">
+    <!-- Imported assembly part: Buck_5V_5A_XY3606_PCB (448 facets) -->
+    <visual name="buck_5v_5a_xy3606_pcb_visual">
       <origin xyz="0.0 0.0 0.0" rpy="0.0 0.0 0.0"/>
       <geometry>
-        <mesh filename="package://kerfus_nav/meshes/parts/buck_5v_5a_d36v50f5_pcb.stl" scale="1.0 1.0 1.0"/>
-      </geometry>
-      <material name="kerfus_pcb"/>
-    </visual>
-    <!-- Imported assembly part: Buck_5V_3A_LM2596_PCB (3920 facets) -->
-    <visual name="buck_5v_3a_lm2596_pcb_visual">
-      <origin xyz="0.0 0.0 0.0" rpy="0.0 0.0 0.0"/>
-      <geometry>
-        <mesh filename="package://kerfus_nav/meshes/parts/buck_5v_3a_lm2596_pcb.stl" scale="1.0 1.0 1.0"/>
+        <mesh filename="package://kerfus_nav/meshes/parts/buck_5v_5a_xy3606_pcb.stl" scale="1.0 1.0 1.0"/>
       </geometry>
       <material name="kerfus_pcb"/>
     </visual>
@@ -155,30 +147,6 @@
         <mesh filename="package://kerfus_nav/meshes/parts/cooling_fan_4010.stl" scale="1.0 1.0 1.0"/>
       </geometry>
       <material name="kerfus_white"/>
-    </visual>
-    <!-- Imported assembly part: Rocker_Switch_Power (784 facets) -->
-    <visual name="rocker_switch_power_visual">
-      <origin xyz="0.0 0.0 0.0" rpy="0.0 0.0 0.0"/>
-      <geometry>
-        <mesh filename="package://kerfus_nav/meshes/parts/rocker_switch_power.stl" scale="1.0 1.0 1.0"/>
-      </geometry>
-      <material name="kerfus_white"/>
-    </visual>
-    <!-- Imported assembly part: DC_Charge_Port (500 facets) -->
-    <visual name="dc_charge_port_visual">
-      <origin xyz="0.0 0.0 0.0" rpy="0.0 0.0 0.0"/>
-      <geometry>
-        <mesh filename="package://kerfus_nav/meshes/parts/dc_charge_port.stl" scale="1.0 1.0 1.0"/>
-      </geometry>
-      <material name="kerfus_white"/>
-    </visual>
-    <!-- Imported assembly part: Voltmeter_12V_Display (28 facets) -->
-    <visual name="voltmeter_12v_display_visual">
-      <origin xyz="0.0 0.0 0.0" rpy="0.0 0.0 0.0"/>
-      <geometry>
-        <mesh filename="package://kerfus_nav/meshes/parts/voltmeter_12v_display.stl" scale="1.0 1.0 1.0"/>
-      </geometry>
-      <material name="kerfus_dark"/>
     </visual>
   </xacro:macro>
 

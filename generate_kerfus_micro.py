@@ -3,21 +3,20 @@
 
 Ultra-compact, low-profile autonomous ROS 2 differential-drive prototype — NO shelves,
 NO tall tower, NO screen — purely the bare essentials for moving and seeing:
-  - Compact rounded-rectangle body: 214 x 142 x 92 mm (214 x 181 mm over wheels,
-    160.1 mm total standing height to top of RPLIDAR A1M8!).
+  - Compact rounded-rectangle body: 218 x 144 x 85 mm (218 x 182 mm over wheels,
+    153.1 mm total standing height to top of RPLIDAR A1M8!).
   - Fits flat on EVERY 220 x 220 mm desktop 3D printer (Ender 3, Prusa, Bambu),
-    prints in just 4 simple zero-support parts + 2 wheels (~330 g total filament!).
+    prints in just 4 simple zero-support parts + 2 wheels (~235 g total filament!).
   - 100.0% unobstructed 360° RPLIDAR A1M8 vision mounted cleanly on top + optional
     front Raspberry Pi Camera v2/v3 pinhole mount on the nose.
-  - Full isolated 12V battery & dual current-converter power architecture:
+  - Streamlined 12V battery & single high-current XY-3606 buck power architecture:
       * Small 12V 3S 18650 Battery Pack (rear slide-out door + AMASS XT60 plug)
-      * Converter #1: Pololu D36V50F5 (5.5-50V -> 5V 5.5A sync buck for RPi 4 + USB)
-      * Converter #2: LM2596S (12V -> 5.0V 3A aux buck for 4010 Fan + optional camera)
+      * Single Converter: XY-3606 (9-36V -> 5V 5A DC-DC buck feeding RPi 4 -> ESP32 + 4010 Fan)
       * L298N Dual H-Bridge 12V Motor Driver + ESP32 DOIT DevKit V1 (USB FreeRTOS MCU)
-      * 2x WAGO 221-415 5-port buses, 10A Mini Blade Fuse, KCD1-101 10A Rocker Switch,
-        0.36" Mini LED Voltmeter, DC 5.5x2.1mm Charge Jack, 4010 Front Cooling Fan
+      * 2x WAGO 221-415 5-port buses, 10A Mini Blade Fuse, 4010 Top-Rear Cooling Fan
       * 2x 12V JGY-370 Worm-Gear Motors + custom Ø77 mm wheels + 2x Pololu 1/2" Casters
   - 4x M3 expansion bosses on the top deck if you ever want to bolt on a mast/tray later.
+  - Lower Tub (01_Lower_Tub) geometry is preserved identically for drop-in compatibility.
   - Compatible out-of-the-box with `ros2 run kerfus_nav import_cad`.
 
 Never modifies Kerfus_corpus.FCStd, Kerfus_Frame_v2.FCStd, or Kerfus_Mini_v3.FCStd.
@@ -100,65 +99,59 @@ MOTOR_CAN_Y = MOTOR_MOUNT_Y + 11.5                  # 49.0 mm (outer edge = 64.5
 
 CASTER_X = 86.0                       # Front & rear Pololu 1/2" casters at X = +/-86 mm
 
-# --- Compact Z-Stack (Total Chassis Height = 92.0 mm, Total Standing w/ LiDAR = 160.1 mm!) ---
-TUB_TOP_Z = 48.0                      # Z = 0..48 mm Lower Drive & Battery Tub (clears 45 mm motors!)
-ELEC_DECK_Z = 48.0                    # Z = 48..52 mm Removable Electronics & Converter Tray
-ELEC_DECK_T = 4.0
-ELEC_TOP_Z = ELEC_DECK_Z + ELEC_DECK_T              # 52.0 mm
-LID_ROOF_BOT_Z = 88.0                 # 36.0 mm clear interior headroom above Electronics Deck!
-LID_TOP_Z = 92.0                      # 4.0 mm sturdy top roof deck
-LID_CHAMFER = 3.0
+# --- Compact Z-Stack (Total Chassis Height = 85.0 mm, Total Standing w/ LiDAR = 153.1 mm!) ---
+TUB_TOP_Z = 48.0                      # Z = 0..48 mm Lower Drive & Battery Tub (FIXED — matches printed tub!)
+ELEC_DECK_Z = 48.0                    # Z = 48..51 mm Removable Electronics & Converter Tray
+ELEC_DECK_T = 3.0
+ELEC_TOP_Z = ELEC_DECK_Z + ELEC_DECK_T              # 51.0 mm
+LID_ROOF_BOT_Z = 81.5                 # 30.5 mm clear interior headroom above Electronics Deck!
+LID_TOP_Z = 85.0                      # 3.5 mm sturdy top roof deck (7 mm lower profile!)
+LID_CHAMFER = 4.5
 
-# RPLIDAR A1M8 mounted cleanly on top of Lid (Z = 92.0 .. 146.6 mm; 100% open 360° FOV!)
+# RPLIDAR A1M8 mounted cleanly on top of Lid (Z = 85.0 .. 139.6 mm; 100% open 360° FOV!)
 LIDAR_ORIG_BASE_Z = 85.0
 LIDAR_SHIFT_X = 9.0                   # Rotating Ø70 mm turret (raw X=-9) dead-center at X=0.0!
 LIDAR_SHIFT_Y = 0.0
-LIDAR_SHIFT_Z = LID_TOP_Z - LIDAR_ORIG_BASE_Z       # +7.0 mm
+LIDAR_SHIFT_Z = LID_TOP_Z - LIDAR_ORIG_BASE_Z       # 0.0 mm
 
-# --- Electronics Placement on Electronics Deck (top Z = 52.0 mm) ---
-RPI_STANDOFF_H = 4.0                  # PCB bottom at Z = 56.0 mm, top = 73.8 mm
+# --- Electronics Placement on Electronics Deck (top Z = 51.0 mm) ---
+RPI_STANDOFF_H = 3.0                  # PCB bottom at Z = 54.0 mm, pins at 51.9 mm, top = 71.8 mm
 RPI_ORIG_PCB_Z = 24.0
 RPI_SHIFT_X = -1.5                    # World X[-44.0, +45.0]
 RPI_SHIFT_Y = 36.4                    # World Y[+6.0, +64.4]
-RPI_SHIFT_Z = (ELEC_TOP_Z + RPI_STANDOFF_H) - RPI_ORIG_PCB_Z   # +32.0 mm
+RPI_SHIFT_Z = (ELEC_TOP_Z + RPI_STANDOFF_H) - RPI_ORIG_PCB_Z   # +30.0 mm
 
-# Buck #1: Pololu D36V50F5 (12V -> 5V 5.5A Synchronous Buck for RPi 4 + USB)
-BUCK1_X0 = 12.0                       # World X[+12.0, +37.4]
-BUCK1_Y0 = -34.0                      # World Y[-34.0, -8.6] (right across from RPi 4 USB-C!)
-BUCK1_STANDOFF_H = 3.5
-
-# Buck #2: LM2596S (12V -> 5.0V 3A Aux Buck for 4010 Cooling Fan + optional front camera)
-BUCK2_X0 = -6.0                       # World X[-6.0, +37.3]
-BUCK2_Y0 = -62.0                      # World Y[-62.0, -41.0]
-BUCK2_STANDOFF_H = 3.5
+# Single High-Current Buck Converter: XY-3606 (9-36V -> 5V 5A for RPi 4 -> ESP32 + 4010 Fan)
+# Footprint 63.0 x 27.0 x 12.6 mm; IN on -X (next to fuse/WAGOs), USB-A & 5V OUT on +X (58 mm plug clearance!)
+XY3606_LEN = 63.0
+XY3606_WID = 27.0
+XY3606_X0 = -76.0                     # World X[-76.0, -12.5] (USB-A faces +X with 57+ mm room to L298N!)
+XY3606_Y0 = -65.0                     # World Y[-65.0, -38.0] (clears (-8, -35.25) bulkhead screw!)
+XY3606_FLOOR_T = 1.6                  # Cradle floor lift (PCB underside at Z = 52.6 mm, top = 65.2 mm)
 
 # Dual H-Bridge Motor Driver: L298N (12V Left & Right Motors)
 L298N_X0 = 45.0                       # World X[+45.0, +88.0]
-L298N_Y0 = -60.0                      # World Y[-60.0, -17.0] (heatsink faces front fan!)
-L298N_STANDOFF_H = 3.0                # Top = 81.6 mm (< 88 mm ceiling!)
+L298N_Y0 = -60.0                      # World Y[-60.0, -17.0] (heatsink faces +X front intake louvers!)
+L298N_STANDOFF_H = 2.0                # Top = 79.6 mm (clears 81.5 mm roof underside by 1.9 mm!)
 
-# Motor Controller MCU: ESP32 DOIT DevKit V1 (USB FreeRTOS motor controller)
+# Motor Controller MCU: ESP32 DOIT DevKit V1 (USB FreeRTOS motor controller powered from RPi 4)
 # Raw STEP: X[-1.0, 51.5] (52.5, USB at X=-1.0), Y[0, 28.3], Z[-8.5, 4.7] (pins down to -8.5!)
 # Rotated +90° around Z: length 52.5 along +Y (USB at Y_min facing center gap!), width 28.3 along X!
 ESP32_X0 = 60.5                       # World X[+60.5, +88.8]
 ESP32_Y0 = 11.5                       # World Y[+10.5, +63.0] (USB at Y=+10.5 facing RPi 4!)
-ESP32_PCB_LIFT = 10.0                 # Clears -8.5 mm downward header pins by 1.5 mm above deck!
+ESP32_PCB_LIFT = 9.5                  # Clears -8.5 mm downward header pins by 1.0 mm above deck!
 
-# WAGO 221-415 5-Port Power Distribution Buses + 10A Mini Blade Fuse Holder
-WAGO_12V_CX, WAGO_12V_CY = -68.0, -43.0    # World X[-77.3, -58.7], Y[-58.0, -28.0]
-WAGO_GND_CX, WAGO_GND_CY = -68.0,  -9.0    # World X[-77.3, -58.7], Y[-24.0,  +6.0] (X < -44 clears RPi!)
-FUSE_CX, FUSE_CY = -40.0, -48.0            # World X[-51.0, -29.0], Y[-55.0, -41.0]
+# WAGO 221-415 5-Port Power Distribution Buses (rotated 90° behind RPi 4) + 10A Mini Blade Fuse Holder
+WAGO_12V_CX, WAGO_12V_CY = -65.0,  21.5    # World X[-80.0, -50.0], Y[+12.2, +30.8]
+WAGO_GND_CX, WAGO_GND_CY = -65.0,  47.5    # World X[-80.0, -50.0], Y[+38.2, +56.8]
+FUSE_CX, FUSE_CY = -65.0, -15.0            # World X[-76.0, -54.0], Y[-22.0,  -8.0]
 
-# Front 4010 Intake Cooling Fan (inside front nose of Lid)
-FAN_X_BACK = 94.5                     # World X[94.5, 104.5], Y[-20, 20], Z[47.5, 87.5]
-FAN_CENTER_Z = 67.5
+# Top-Rear Horizontal 4010 Cooling Fan (flat against roof underside, behind RPLIDAR A1M8!)
+FAN_CX = -76.0                        # World X[-96.0, -56.0], Y[-20.0, +20.0], Z[71.5, 81.5]
+FAN_CY = 0.0
+FAN_TOP_Z = LID_ROOF_BOT_Z            # 81.5 mm (10 mm thick -> Z[71.5, 81.5], clears Fuse/WAGOs!)
 
-# Rear Power I/O Panel on Flat Back Wall (X = -109.0 mm, Z = 70..72 mm)
-SWITCH_Y, SWITCH_Z = -42.0, 70.0
-DC_CHARGE_Y, DC_CHARGE_Z = 8.0, 72.0
-VOLTMETER_Y, VOLTMETER_Z = 38.0, 72.0
-
-# 4 Corner M3 Structural Tie-Down Posts (Tub <-> Deck <-> Lid) cleanly avoiding motors, battery tunnel & rear I/O!
+# 4 Corner M3 Structural Tie-Down Posts (Tub <-> Deck <-> Lid) cleanly matching printed Lower Tub!
 CORNER_POSTS = (
     ( 100.0,  62.0),
     ( 100.0, -62.0),
@@ -244,13 +237,15 @@ def fuse_all(shapes):
 
 
 # =============================================================================
-# Parametric Hardware Models (WAGO 221-415, 10A Fuse, Mini Voltmeter, DC Port)
+# Parametric Hardware Models (WAGO 221-415, 10A Fuse, XY-3606 5V 5A Buck)
 # =============================================================================
 
-def build_wago_221_415(cx, cy, z0):
+def build_wago_221_415(cx, cy, z0, rot_z_deg=0.0):
     body = make_box(-9.3, 9.3, -14.95, 14.95, 0.0, 7.6)
     levers = [make_box(-7.5, 5.5, -11.2 + i * 5.6 - 2.1, -11.2 + i * 5.6 + 2.1, 7.6, 8.6) for i in range(5)]
     sh = fuse_all([body] + levers)
+    if abs(rot_z_deg) > 1e-6:
+        sh.rotate(Vector(0, 0, 0), Vector(0, 0, 1), rot_z_deg)
     sh.translate(Vector(cx, cy, z0))
     return sh
 
@@ -261,19 +256,35 @@ def build_fuse_holder_10a(cx, cy, z0):
     return sh
 
 
-def build_mini_voltmeter_rear(cy, cz):
-    """0.36\" 3-digit LED voltmeter mounted flush into flat -X rear wall at X = -BODY_HALF_X."""
-    bezel = make_box(-BODY_HALF_X - 1.8, -BODY_HALF_X, cy - 12.5, cy + 12.5, cz - 8.5, cz + 8.5)
-    body = make_box(-BODY_HALF_X, -BODY_HALF_X + 10.0, cy - 11.3, cy + 11.3, cz - 7.3, cz + 7.3)
-    return bezel.fuse(body)
+def build_xy3606_buck(x0, y0, z0):
+    """XY-3606 9-36V -> 5V 5A DC-DC Buck Converter (63.0 x 27.0 x 12.6 mm).
 
-
-def build_dc_charge_port_rear(cy, cz):
-    """Panel-mount DC 5.5x2.1 mm barrel jack mounted flush into flat -X rear wall."""
-    flange = make_cyl_x(-BODY_HALF_X - 2.2, cy, cz, 2.2, 7.2)
-    barrel = make_cyl_x(-BODY_HALF_X, cy, cz, 14.0, 5.5)
-    bore = make_cyl_x(-BODY_HALF_X - 3.0, cy, cz, 12.0, 2.8)
-    return flange.fuse(barrel).cut(bore)
+    -X end: DC 5.5x2.1mm input barrel jack + 2-pin IN+/IN- screw terminal block.
+    Center: 12x12mm shielded power inductor + dual electrolytic caps + buck IC.
+    +X end: Female USB-A 5V 5A output port + 2-pin OUT+/OUT- screw terminal block.
+    """
+    parts = [
+        # Main PCB (63.0 x 27.0 x 1.6 mm)
+        make_box(0.0, XY3606_LEN, 0.0, XY3606_WID, 0.0, 1.6),
+        # Input DC-005 barrel jack (-X side)
+        make_box(0.0, 14.5, 1.5, 10.5, 1.6, 12.6),
+        # Input 2-pin screw terminal block (IN+ / IN-)
+        make_box(0.5, 9.0, 14.0, 25.0, 1.6, 11.6),
+        # Shielded power inductor
+        make_box(24.0, 36.0, 11.0, 23.0, 1.6, 8.6),
+        # Input & output electrolytic capacitors (Ø8 x 10.5 mm)
+        make_cyl_z(19.0, 19.5, 1.6, 10.5, 4.0),
+        make_cyl_z(43.0, 19.5, 1.6, 10.5, 4.0),
+        # Synchronous buck IC / MOSFETs
+        make_box(24.0, 38.0, 2.5, 8.5, 1.6, 3.6),
+        # Output USB Type-A female port (+X side, 0.5 mm overhang)
+        make_box(48.5, 63.5, 1.5, 15.5, 1.6, 8.8),
+        # Output 2-pin screw terminal block (OUT+ / OUT-)
+        make_box(54.0, 62.5, 16.5, 25.5, 1.6, 11.6),
+    ]
+    sh = fuse_all(parts)
+    sh.translate(Vector(x0, y0, z0))
+    return sh
 
 
 # =============================================================================
@@ -396,24 +407,16 @@ def load_and_place_all_hardware():
     xt_f.translate(Vector(-77.0, -3.6, 20.0))
     hw['XT60_Power_Connector'] = xt_m.fuse(xt_f)
 
-    # --- 7. Current Converter #1: Pololu D36V50F5 (5V 5.5A Synchronous Buck) ---
-    buck1 = Part.read(os.path.join(ASSET_DIR, 'Pololu_D36V50Fx.step'))
-    buck1.rotate(Vector(0, 0, 0), Vector(1, 0, 0), 180.0)
-    buck1.translate(Vector(BUCK1_X0, BUCK1_Y0 + 25.4, ELEC_TOP_Z + BUCK1_STANDOFF_H + 1.57))
-    hw['Buck_5V_5A_D36V50F5_PCB'] = buck1
+    # --- 7. Single High-Current Buck Converter: XY-3606 (9-36V -> 5V 5A) ---
+    hw['Buck_5V_5A_XY3606_PCB'] = build_xy3606_buck(XY3606_X0, XY3606_Y0, ELEC_TOP_Z + XY3606_FLOOR_T)
 
-    # --- 8. Current Converter #2: LM2596S (5.0V 3A Auxiliary Buck) ---
-    buck2 = Part.read(os.path.join(ASSET_DIR, 'LM2596S_Buck_Module_43x21.step'))
-    buck2.translate(Vector(BUCK2_X0, BUCK2_Y0, ELEC_TOP_Z + BUCK2_STANDOFF_H))
-    hw['Buck_5V_3A_LM2596_PCB'] = buck2
-
-    # --- 9. Dual H-Bridge Motor Driver: L298N ---
+    # --- 8. Dual H-Bridge Motor Driver: L298N ---
     l298 = Part.read(os.path.join(ASSET_DIR, 'L298N_Motor_Driver.step'))
-    l298.rotate(Vector(21.5, 21.5, 0.0), Vector(0, 0, 1), -90.0)  # Heatsink faces +X front fan!
+    l298.rotate(Vector(21.5, 21.5, 0.0), Vector(0, 0, 1), -90.0)  # Heatsink faces +X front intake louvers!
     l298.translate(Vector(L298N_X0, L298N_Y0, ELEC_TOP_Z + L298N_STANDOFF_H))
     hw['Motor_Driver_L298N_PCB'] = l298
 
-    # --- 10. Motor Controller MCU: ESP32 DOIT DevKit V1 (USB FreeRTOS) ---
+    # --- 9. Motor Controller MCU: ESP32 DOIT DevKit V1 (USB FreeRTOS, powered via RPi 4) ---
     esp32 = Part.read(os.path.join(ASSET_DIR, 'ESP32_DOIT_DevKit_V1.step'))
     # Raw: X[-1.0, 51.5] (USB at -1.0), Y[0, 28.3], Z[-8.5, 4.7] (PCB Z=0..1.6, pins Z=-8.5..0)
     # Rotate +90° around Z -> raw +X becomes +Y (USB at Y=-1.0), raw +Y becomes -X (X in [-28.3, 0])
@@ -421,28 +424,16 @@ def load_and_place_all_hardware():
     esp32.translate(Vector(ESP32_X0 + 28.3, ESP32_Y0, ELEC_TOP_Z + ESP32_PCB_LIFT))
     hw['ESP32_DevKit_V1_MCU'] = esp32
 
-    # --- 11. WAGO 221-415 Buses + 10A Mini Blade Fuse Holder ---
-    hw['WAGO_Bus_12V_Connector'] = build_wago_221_415(WAGO_12V_CX, WAGO_12V_CY, ELEC_TOP_Z + 1.5)
-    hw['WAGO_Bus_GND_Connector'] = build_wago_221_415(WAGO_GND_CX, WAGO_GND_CY, ELEC_TOP_Z + 1.5)
+    # --- 10. WAGO 221-415 Buses (rotated 90° behind RPi 4) + 10A Mini Blade Fuse Holder ---
+    hw['WAGO_Bus_12V_Connector'] = build_wago_221_415(WAGO_12V_CX, WAGO_12V_CY, ELEC_TOP_Z + 1.5, rot_z_deg=90.0)
+    hw['WAGO_Bus_GND_Connector'] = build_wago_221_415(WAGO_GND_CX, WAGO_GND_CY, ELEC_TOP_Z + 1.5, rot_z_deg=90.0)
     hw['Fuse_Holder_10A'] = build_fuse_holder_10a(FUSE_CX, FUSE_CY, ELEC_TOP_Z + 1.5)
 
-    # --- 12. Front 4010 Intake Cooling Fan ---
+    # --- 11. Top-Rear Horizontal 4010 Cooling Fan (flat against roof underside) ---
+    # Raw Fan_4010 STEP: X[-20, 20], Y[-20, 20], Z[0, 10] (already horizontal along Z!)
     fan = Part.read(os.path.join(ASSET_DIR, 'Fan_4010_40x40x10mm.step'))
-    fan.rotate(Vector(0, 0, 0), Vector(0, 1, 0), 90.0)
-    fan.translate(Vector(FAN_X_BACK, 0.0, FAN_CENTER_Z))
+    fan.translate(Vector(FAN_CX, FAN_CY, FAN_TOP_Z - 10.0))
     hw['Cooling_Fan_4010'] = fan
-
-    # --- 13. Rear Power I/O Panel on Flat Back Wall (X = -BODY_HALF_X) ---
-    sw = Part.read(os.path.join(ASSET_DIR, 'KCD1_Rocker_Switch.step'))
-    # Raw: X[-10.45, 10.45], Y[-7.5, 7.5], Z[-8, 15] (bezel Z=11..12.8)
-    # Rotate -90° around Y -> +Z points outward along -X, +X maps to +Z (vertical rocker!)
-    sw.rotate(Vector(0, 0, 0), Vector(0, 1, 0), -90.0)
-    # Bezel sits at x=-11..-12.8 -> shift so x=-10.6 sits flush on outer flat face -BODY_HALF_X
-    sw.translate(Vector(-BODY_HALF_X + 10.6, SWITCH_Y, SWITCH_Z))
-    hw['Rocker_Switch_Power'] = sw
-
-    hw['DC_Charge_Port'] = build_dc_charge_port_rear(DC_CHARGE_Y, DC_CHARGE_Z)
-    hw['Voltmeter_12V_Display'] = build_mini_voltmeter_rear(VOLTMETER_Y, VOLTMETER_Z)
 
     return hw
 
@@ -551,7 +542,7 @@ def build_01_lower_tub():
 
 
 def build_02_electronics_deck():
-    """Part 2: Removable Electronics & Current-Converter Deck (205 x 133 x 4 mm, ZERO supports!)."""
+    """Part 2: Removable Electronics & XY-3606 Buck Deck (210.4 x 136.4 x 3 mm, ZERO supports!)."""
     add = []
     cut = []
 
@@ -563,9 +554,6 @@ def build_02_electronics_deck():
         ELEC_DECK_Z, ELEC_DECK_T,
     )
 
-    # Front notch for 4010 cooling fan + internal fan mount frame (Y in [-22.5, +22.5])
-    deck = deck.cut(make_box(93.0, BODY_HALF_X, -22.5, 22.5, ELEC_DECK_Z - 1.0, ELEC_DECK_Z + ELEC_DECK_T + 2.0))
-
     # Rear XT60 & battery wire pass-through slot
     deck = deck.cut(extrude_rounded_rect(-98.0, -86.0, -18.0, 18.0, 3.5, ELEC_DECK_Z - 1.0, ELEC_DECK_T + 2.0))
     # Left & Right motor wire pass-through slots
@@ -574,9 +562,11 @@ def build_02_electronics_deck():
     # CPU cooling vents beneath RPi 4
     for sx in (-24.0, -12.0, 0.0, 12.0):
         deck = deck.cut(extrude_rounded_rect(sx - 3.0, sx + 3.0, 20.0, 52.0, 2.0, ELEC_DECK_Z - 1.0, ELEC_DECK_T + 2.0))
+    # L298N underside cooling & solder-pin clearance opening (inside the 4 M3 standoffs)
+    deck = deck.cut(extrude_rounded_rect(L298N_X0 + 8.0, L298N_X0 + 35.0, L298N_Y0 + 8.0, L298N_Y0 + 35.0, 3.0, ELEC_DECK_Z - 1.0, ELEC_DECK_T + 2.0))
     add.append(deck)
 
-    # Bolt-down M3 through-holes matching Lower Tub posts & bulkheads
+    # Bolt-down M3 through-holes matching Lower Tub posts & bulkheads (EXACT match to printed tub!)
     for px, py in CORNER_POSTS:
         cut.append(make_cyl_z(px, py, ELEC_DECK_Z - 1.0, ELEC_DECK_T + 2.0, 1.7))
     for sx, sy in ((36.0, -62.0), (36.0, 62.0), (-8.0, INNER_BAY_HALF_Y + BULKHEAD_THICK / 2.0), (-8.0, -(INNER_BAY_HALF_Y + BULKHEAD_THICK / 2.0))):
@@ -592,50 +582,48 @@ def build_02_electronics_deck():
         add.append(make_cyl_z(hx, hy, ELEC_TOP_Z, RPI_STANDOFF_H, 2.9))
         cut.append(make_cyl_z(hx, hy, ELEC_DECK_Z, ELEC_DECK_T + RPI_STANDOFF_H + 1.0, 1.25))
 
-    # --- 2. Converter #1: Pololu D36V50F5 Standoffs (3x M2) ---
-    for dx, dy in ((2.16, 23.24), (23.24, 23.24), (2.16, 2.16)):
-        hx, hy = BUCK1_X0 + dx, BUCK1_Y0 + dy
-        add.append(make_cyl_z(hx, hy, ELEC_TOP_Z, BUCK1_STANDOFF_H, 2.3))
-        cut.append(make_cyl_z(hx, hy, ELEC_DECK_Z, ELEC_DECK_T + BUCK1_STANDOFF_H + 1.0, 0.95))
+    # --- 2. XY-3606 (5V 5A Buck) Open-End Snap-In Cradle + Zip-Tie Slots ---
+    # Bare XY-3606 PCB (63 x 27 mm) has no guaranteed corner holes -> snug side walls + end stops + zip-tie slots!
+    bx0, bx1 = XY3606_X0, XY3606_X0 + XY3606_LEN
+    by0, by1 = XY3606_Y0, XY3606_Y0 + XY3606_WID
+    cradle_xy = make_box(bx0 - 1.8, bx1 + 1.8, by0 - 1.8, by1 + 1.8, ELEC_TOP_Z, ELEC_TOP_Z + XY3606_FLOOR_T + 4.5)
+    # Inner PCB pocket (+0.35 mm per-side print clearance)
+    cradle_xy = cradle_xy.cut(make_box(bx0 - 0.35, bx1 + 0.35, by0 - 0.35, by1 + 0.35, ELEC_TOP_Z + XY3606_FLOOR_T, ELEC_TOP_Z + 12.0))
+    # Open -X end (DC barrel jack & IN+/IN- screw terminals) & +X end (USB-A & OUT+/OUT- screw terminals)
+    cradle_xy = cradle_xy.cut(make_box(bx0 - 3.0, bx0 + 5.0, by0 + 1.0, by1 - 1.0, ELEC_TOP_Z + XY3606_FLOOR_T, ELEC_TOP_Z + 12.0))
+    cradle_xy = cradle_xy.cut(make_box(bx1 - 5.0, bx1 + 3.0, by0 + 1.0, by1 - 1.0, ELEC_TOP_Z + XY3606_FLOOR_T, ELEC_TOP_Z + 12.0))
+    # Underside solder-joint relief & airflow pocket in cradle floor
+    cradle_xy = cradle_xy.cut(make_box(bx0 + 4.0, bx1 - 4.0, by0 + 3.0, by1 - 3.0, ELEC_TOP_Z + 0.6, ELEC_TOP_Z + XY3606_FLOOR_T + 1.0))
+    add.append(cradle_xy)
+    # Central zip-tie pass-through slots flanking XY-3606 for vibration-proof strap retention
+    for zx in (bx0 + 21.0, bx0 + 42.0):
+        cut.append(make_box(zx - 2.2, zx + 2.2, by0 - 3.0, by0 - 0.5, ELEC_DECK_Z - 1.0, ELEC_TOP_Z + 8.0))
+        cut.append(make_box(zx - 2.2, zx + 2.2, by1 + 0.5, by1 + 3.0, ELEC_DECK_Z - 1.0, ELEC_TOP_Z + 8.0))
 
-    # --- 3. Converter #2: LM2596S Standoffs (2x M3 diagonal) ---
-    for dx, dy in ((6.65, 18.60), (35.80, 2.30)):
-        hx, hy = BUCK2_X0 + dx, BUCK2_Y0 + dy
-        add.append(make_cyl_z(hx, hy, ELEC_TOP_Z, BUCK2_STANDOFF_H, 3.0))
-        cut.append(make_cyl_z(hx, hy, ELEC_DECK_Z, ELEC_DECK_T + BUCK2_STANDOFF_H + 1.0, 1.45))
-
-    # --- 4. L298N Motor Driver Standoffs (4x M3, 37 x 37 mm pitch) ---
+    # --- 3. L298N Motor Driver Standoffs (4x M3, 37 x 37 mm pitch) ---
     for dx in (3.0, 40.0):
         for dy in (3.0, 40.0):
             hx, hy = L298N_X0 + dx, L298N_Y0 + dy
             add.append(make_cyl_z(hx, hy, ELEC_TOP_Z, L298N_STANDOFF_H, 3.0))
             cut.append(make_cyl_z(hx, hy, ELEC_DECK_Z, ELEC_DECK_T + L298N_STANDOFF_H + 1.0, 1.45))
 
-    # --- 5. ESP32 DOIT DevKit V1 Raised Pin-Safe Cradle (clears -8.5 mm downward header pins!) ---
-    # PCB sits at X[ESP32_X0, ESP32_X0+28.3], Y[ESP32_Y0, ESP32_Y0+51.5], Z_bot = ELEC_TOP_Z + 10.0.
-    # Header pins occupy Y[ESP32_Y0+5.7, ESP32_Y0+43.8] along outer X edges -> support PCB solidly at
-    # its 4 pin-free corners (Y = +0.5..+4.8 and Y = +45.5..+51.0) with outer retention lips!
+    # --- 4. ESP32 DOIT DevKit V1 Raised Pin-Safe Cradle (clears -8.5 mm downward header pins!) ---
     esp_x0, esp_x1 = ESP32_X0, ESP32_X0 + 28.3
     esp_y0, esp_y1 = ESP32_Y0, ESP32_Y0 + 51.5
-    # Front (USB-end) & Rear (Antenna-end) raised ledge cradles with outer PCB retaining walls
     for ly0, ly1 in ((esp_y0 + 0.5, esp_y0 + 4.8), (esp_y1 - 6.0, esp_y1 - 0.5)):
-        # Inner seat ledge supporting PCB underside at Z = ELEC_TOP_Z + ESP32_PCB_LIFT - 0.1
         add.append(make_box(esp_x0 - 2.0, esp_x0 + 6.0, ly0, ly1, ELEC_TOP_Z, ELEC_TOP_Z + ESP32_PCB_LIFT - 0.1))
         add.append(make_box(esp_x1 - 6.0, esp_x1 + 2.0, ly0, ly1, ELEC_TOP_Z, ELEC_TOP_Z + ESP32_PCB_LIFT - 0.1))
-        # Outer side retaining lips holding PCB snug laterally (with 0.25 mm print clearance)
         add.append(make_box(esp_x0 - 2.2, esp_x0 - 0.25, ly0, ly1, ELEC_TOP_Z, ELEC_TOP_Z + ESP32_PCB_LIFT + 2.2))
         add.append(make_box(esp_x1 + 0.25, esp_x1 + 2.2, ly0, ly1, ELEC_TOP_Z, ELEC_TOP_Z + ESP32_PCB_LIFT + 2.2))
-    # Rear end-stop lip behind antenna edge (at Y = esp_y1 + 0.25..+2.2) so USB plug insertion never pushes ESP32 back!
     add.append(make_box(esp_x0 - 2.0, esp_x1 + 2.0, esp_y1 + 0.25, esp_y1 + 2.2, ELEC_TOP_Z, ELEC_TOP_Z + ESP32_PCB_LIFT + 2.2))
-    # Twin Dupont jumper wire clearance slots directly beneath the 2x 15-pin ESP32 headers!
     for hx0, hx1 in ((esp_x0 - 0.2, esp_x0 + 3.4), (esp_x1 - 3.4, esp_x1 + 0.2)):
         cut.append(make_box(hx0, hx1, esp_y0 + 5.2, esp_y0 + 44.3, ELEC_DECK_Z - 1.0, ELEC_TOP_Z + 1.0))
 
-    # --- 6. Printed Snap-In Retention Cradles for WAGO 221-415 Buses & 10A Fuse ---
+    # --- 5. Printed Snap-In Retention Cradles for Rotated WAGO 221-415 Buses & 10A Fuse ---
     for wx, wy in ((WAGO_12V_CX, WAGO_12V_CY), (WAGO_GND_CX, WAGO_GND_CY)):
-        cradle = make_box(wx - 11.0, wx + 11.0, wy - 16.8, wy + 16.8, ELEC_TOP_Z, ELEC_TOP_Z + 6.0)
-        pocket = make_box(wx - 9.5, wx + 9.5, wy - 15.15, wy + 15.15, ELEC_TOP_Z + 1.4, ELEC_TOP_Z + 10.0)
-        wire_open = make_box(wx + 2.0, wx + 13.0, wy - 13.5, wy + 13.5, ELEC_TOP_Z + 1.4, ELEC_TOP_Z + 10.0)
+        cradle = make_box(wx - 16.8, wx + 16.8, wy - 11.0, wy + 11.0, ELEC_TOP_Z, ELEC_TOP_Z + 6.0)
+        pocket = make_box(wx - 15.15, wx + 15.15, wy - 9.5, wy + 9.5, ELEC_TOP_Z + 1.4, ELEC_TOP_Z + 10.0)
+        wire_open = make_box(wx - 13.5, wx + 13.5, wy - 13.0, wy - 2.0, ELEC_TOP_Z + 1.4, ELEC_TOP_Z + 10.0)
         add.append(cradle.cut(pocket).cut(wire_open))
 
     fc = make_box(FUSE_CX - 12.8, FUSE_CX + 12.8, FUSE_CY - 8.8, FUSE_CY + 8.8, ELEC_TOP_Z, ELEC_TOP_Z + 7.0)
@@ -648,11 +636,11 @@ def build_02_electronics_deck():
 
 
 def build_03_top_cover():
-    """Part 3: Sleek Beveled Top Lid & RPLIDAR Deck (214 x 142 x 44 mm, prints UPSIDE-DOWN!)."""
+    """Part 3: Low-Profile Beveled Top Lid & RPLIDAR Deck (218 x 144 x 37 mm, prints UPSIDE-DOWN!)."""
     add = []
     cut = []
 
-    # Outer beveled shell (Z = 48..92 mm) hollowed to Z = 88 mm (4 mm thick top deck)
+    # Sleek lower-profile beveled shell (Z = 48..85 mm) hollowed to Z = 81.5 mm (3.5 mm thick top deck)
     outer = make_beveled_rounded_box(
         -BODY_HALF_X, BODY_HALF_X, -BODY_HALF_Y, BODY_HALF_Y,
         BODY_CORNER_R, TUB_TOP_Z, LID_TOP_Z - TUB_TOP_Z, top_chamfer=LID_CHAMFER,
@@ -663,43 +651,40 @@ def build_03_top_cover():
     )
     add.append(outer.cut(inner))
 
-    # 4 Internal Corner Bolt Bosses (Z = 52.5..88 mm) so 4 long M3 screws from top tie Lid+Deck+Tub together!
+    # 4 Internal Corner Bolt Bosses (Z = 51.5..81.5 mm) tying Lid + Deck + printed Lower Tub together!
     for px, py in CORNER_POSTS:
         add.append(make_cyl_z(px, py, ELEC_TOP_Z + 0.5, LID_ROOF_BOT_Z - (ELEC_TOP_Z + 0.5) + 1.0, 4.6))
         cut.append(make_cyl_z(px, py, ELEC_TOP_Z - 1.0, LID_TOP_Z - ELEC_TOP_Z + 3.0, 1.7))
-        # Top M3 socket head counterbore (Ø6.0 mm, 3.2 mm deep)
-        cut.append(make_cyl_z(px, py, LID_TOP_Z - 3.2, 5.0, 3.0))
-
-    # Front 4010 Fan internal mounting frame (X = +102.7..+107, Y in [-22, +22], Z in [48, 88])
-    add.append(make_box(FAN_X_BACK + 10.2, BODY_HALF_X - 0.5, -22.0, 22.0, TUB_TOP_Z, LID_ROOF_BOT_Z + 0.5))
+        # Top M3 socket head counterbore (Ø6.0 mm, 3.0 mm deep)
+        cut.append(make_cyl_z(px, py, LID_TOP_Z - 3.0, 5.0, 3.0))
 
     # --- CUTOUTS ---
-    # 1. Front 4010 Fan circular internal bore (stops 2.0 mm behind outer skin!) + 4 horizontal grille louvers
-    cut.append(make_cyl_x(FAN_X_BACK + 9.0, 0.0, FAN_CENTER_Z, 3.5, 18.2))
-    for gz in (55.0, 63.5, 72.0, 80.5):
-        cut.append(make_box(FAN_X_BACK + 8.0, BODY_HALF_X + 2.0, -17.0, 17.0, gz - 2.2, gz + 2.2))
-    for fy in (-16.0, 16.0):
-        for fz in (-16.0, 16.0):
-            cut.append(make_cyl_x(FAN_X_BACK + 8.0, fy, FAN_CENTER_Z + fz, 20.0, 1.65))
+    # 1. Repositioned Top-Rear Horizontal 4010 Cooling Fan Grille + 4x M3 Mounting Holes
+    # Parallel roof louvers matched to circular Ø36 mm fan aperture so all 4 M3 counterbores have full solid walls!
+    for gx, half_y in ((-86.5, 11.5), (-79.5, 16.5), (-72.5, 16.5), (-65.5, 11.5)):
+        cut.append(extrude_rounded_rect(gx - 2.3, gx + 2.3, FAN_CY - half_y, FAN_CY + half_y, 1.4, LID_ROOF_BOT_Z - 1.0, (LID_TOP_Z - LID_ROOF_BOT_Z) + 2.0))
+    for fx in (-16.0, 16.0):
+        for fy in (-16.0, 16.0):
+            cut.append(make_cyl_z(FAN_CX + fx, FAN_CY + fy, LID_ROOF_BOT_Z - 1.0, (LID_TOP_Z - LID_ROOF_BOT_Z) + 2.0, 1.65))
+            cut.append(make_cyl_z(FAN_CX + fx, FAN_CY + fy, LID_TOP_Z - 1.5, 3.0, 3.0))
 
-    # 2. Optional Front Vision Camera Pinhole (RPi Camera v2/v3: Ø8 mm lens + 4x M2 holes 21 x 12.5 mm)
-    cam_y, cam_z = 40.0, 69.0
+    # 2. Front Nose Cooling Intake Louvers directly ahead of L298N heatsink (Y in [-54, -18], Z in [56, 75])
+    for fy in (-48.0, -39.0, -30.0, -21.0):
+        cut.append(make_box(INNER_HALF_X - 2.0, BODY_HALF_X + 2.0, fy - 2.6, fy + 2.6, 56.0, 75.0))
+
+    # 3. Optional Front Vision Camera Pinhole (RPi Camera v2/v3: Ø8 mm lens + 4x M2 holes 21 x 12.5 mm)
+    cam_y, cam_z = 36.0, 66.5
     cut.append(make_cyl_x(INNER_HALF_X - 2.0, cam_y, cam_z, 10.0, 4.2))
     for dy in (-10.5, 10.5):
         for dz in (-6.25, 6.25):
             cut.append(make_cyl_x(INNER_HALF_X - 2.0, cam_y + dy, cam_z + dz, 10.0, 1.1))
 
-    # 3. Side exhaust airflow louver slots on left & right upper walls (Z = 60..78 mm)
-    for sx in (-60.0, -45.0, -30.0, -15.0):
-        cut.append(make_box(sx - 3.0, sx + 3.0, -(BODY_HALF_Y + 2.0), -(INNER_HALF_Y - 2.0), 60.0, 79.0))
-        cut.append(make_box(sx - 3.0, sx + 3.0, INNER_HALF_Y - 2.0, BODY_HALF_Y + 2.0, 60.0, 79.0))
+    # 4. Side cooling louver slots on left & right upper walls (Z = 56..73 mm)
+    for sx in (-50.0, -35.0, -20.0, -5.0):
+        cut.append(make_box(sx - 3.0, sx + 3.0, -(BODY_HALF_Y + 2.0), -(INNER_HALF_Y - 2.0), 56.0, 73.0))
+        cut.append(make_box(sx - 3.0, sx + 3.0, INNER_HALF_Y - 2.0, BODY_HALF_Y + 2.0, 56.0, 73.0))
 
-    # 4. Flat Rear Wall Power I/O Cutouts (X = -BODY_HALF_X): KCD1 Switch, DC Charge Jack, Mini Voltmeter
-    cut.append(make_box(-(BODY_HALF_X + 2.0), -(INNER_HALF_X - 3.0), SWITCH_Y - 7.0, SWITCH_Y + 7.0, SWITCH_Z - 10.6, SWITCH_Z + 10.6))
-    cut.append(make_cyl_x(-(BODY_HALF_X + 2.0), DC_CHARGE_Y, DC_CHARGE_Z, 12.0, 5.75))
-    cut.append(make_box(-(BODY_HALF_X + 2.0), -(INNER_HALF_X - 3.0), VOLTMETER_Y - 11.5, VOLTMETER_Y + 11.5, VOLTMETER_Z - 7.5, VOLTMETER_Z + 7.5))
-
-    # 5. Top Deck: Exact 4x M2.5 RPLIDAR A1M8 Mounting Holes + USB Cable Slot + 4x M3 Expansion Holes!
+    # 5. Top Deck: Exact 4x M2.5 RPLIDAR A1M8 Mounting Holes + USB Cable Slot + 4x M3 Expansion Holes
     for hx, hy in (
         (-37.0 + LIDAR_SHIFT_X, -28.0 + LIDAR_SHIFT_Y),
         (-37.0 + LIDAR_SHIFT_X,  28.0 + LIDAR_SHIFT_Y),
@@ -707,9 +692,9 @@ def build_03_top_cover():
         ( 33.0 + LIDAR_SHIFT_X,  20.0 + LIDAR_SHIFT_Y),
     ):
         cut.append(make_cyl_z(hx, hy, LID_ROOF_BOT_Z - 1.0, (LID_TOP_Z - LID_ROOF_BOT_Z) + 2.0, 1.35))
-    # LiDAR USB pass-through slot directly behind scanner
-    cut.append(extrude_rounded_rect(-55.0, -43.0, -11.0, 11.0, 3.0, LID_ROOF_BOT_Z - 1.0, (LID_TOP_Z - LID_ROOF_BOT_Z) + 2.0))
-    # 4x M3 future-expansion mounting holes on top deck perimeter (add mast/shelf/display later!)
+    # LiDAR USB pass-through slot directly behind scanner (clean 6 mm bridge to top-rear fan!)
+    cut.append(extrude_rounded_rect(-50.0, -40.0, -10.0, 10.0, 2.5, LID_ROOF_BOT_Z - 1.0, (LID_TOP_Z - LID_ROOF_BOT_Z) + 2.0))
+    # 4x M3 future-expansion mounting holes on top deck perimeter
     for ex in (-76.0, 76.0):
         for ey in (-50.0, 50.0):
             cut.append(make_cyl_z(ex, ey, LID_ROOF_BOT_Z - 1.0, (LID_TOP_Z - LID_ROOF_BOT_Z) + 2.0, 1.65))
@@ -863,14 +848,10 @@ def main():
         'Raspberry_Pi_4_Model_B': (0.14, 0.54, 0.24),
         'ESP32_DevKit_V1_MCU': (0.10, 0.45, 0.32),
         'Motor_Driver_L298N_PCB': (0.78, 0.16, 0.16),
-        'Buck_5V_5A_D36V50F5_PCB': (0.12, 0.32, 0.72),
-        'Buck_5V_3A_LM2596_PCB': (0.15, 0.42, 0.78),
+        'Buck_5V_5A_XY3606_PCB': (0.12, 0.35, 0.78),
         'WAGO_Bus_12V_Connector': (0.92, 0.48, 0.10),
         'WAGO_Bus_GND_Connector': (0.92, 0.48, 0.10),
         'Fuse_Holder_10A': (0.85, 0.20, 0.20),
-        'Rocker_Switch_Power': (0.82, 0.12, 0.12),
-        'Voltmeter_12V_Display': (0.15, 0.15, 0.18),
-        'DC_Charge_Port': (0.25, 0.27, 0.30),
         'Cooling_Fan_4010': (0.20, 0.22, 0.25),
         'LidarAssembly': (0.14, 0.40, 0.78),
     }
@@ -900,11 +881,20 @@ def main():
 
     print(f"\n6. Exporting print-ready STLs -> {os.path.basename(STL_DIR)}/ ...")
     os.makedirs(STL_DIR, exist_ok=True)
-    export_flat_stl(chassis['Chassis_01_Lower_Tub'], os.path.join(STL_DIR, '01_Lower_Tub.stl'))
+    # 01_Lower_Tub.stl, 04_Rear_Battery_Door.stl, 05_Wheel_77mm_Print_x2.stl are unchanged — only rewrite if missing!
+    tub_stl = os.path.join(STL_DIR, '01_Lower_Tub.stl')
+    if not os.path.exists(tub_stl):
+        export_flat_stl(chassis['Chassis_01_Lower_Tub'], tub_stl)
+    else:
+        print(f"  STL {os.path.basename(tub_stl):36s}: PRESERVED UNCHANGED (already printed!)")
     export_flat_stl(chassis['Chassis_02_Electronics_Deck'], os.path.join(STL_DIR, '02_Electronics_Deck.stl'))
     export_flat_stl(chassis['Chassis_03_Top_Cover'], os.path.join(STL_DIR, '03_Top_Cover_PrintUpsideDown.stl'), flip_upside_down=True)
-    export_flat_stl(chassis['Chassis_04_Rear_Battery_Door'], os.path.join(STL_DIR, '04_Rear_Battery_Door.stl'), rot_y_deg=-90.0)
-    export_flat_stl(hw['Wheel_Left'], os.path.join(STL_DIR, '05_Wheel_77mm_Print_x2.stl'), rot_x_deg=90.0, lin_defl=0.14)
+    door_stl = os.path.join(STL_DIR, '04_Rear_Battery_Door.stl')
+    if not os.path.exists(door_stl):
+        export_flat_stl(chassis['Chassis_04_Rear_Battery_Door'], door_stl, rot_y_deg=-90.0)
+    wheel_stl = os.path.join(STL_DIR, '05_Wheel_77mm_Print_x2.stl')
+    if not os.path.exists(wheel_stl):
+        export_flat_stl(hw['Wheel_Left'], wheel_stl, rot_x_deg=90.0, lin_defl=0.14)
 
     if not getattr(FreeCAD, 'GuiUp', False):
         FreeCAD.closeDocument(doc.Name)
