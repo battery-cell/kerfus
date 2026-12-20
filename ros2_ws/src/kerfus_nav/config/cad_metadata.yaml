@@ -21,7 +21,7 @@ extra_parts:
 - slug: getriebe_motor_left
   label: Getriebe_Motor_Left
   mesh: package://kerfus_nav/meshes/parts/getriebe_motor_left.stl
-  facets: 8858
+  facets: 8774
   urdf_material: kerfus_metal
   gazebo_material: Gazebo/Grey
   bbox_m:
@@ -34,7 +34,7 @@ extra_parts:
 - slug: getriebe_motor_right
   label: Getriebe_Motor_Right
   mesh: package://kerfus_nav/meshes/parts/getriebe_motor_right.stl
-  facets: 8858
+  facets: 8774
   urdf_material: kerfus_metal
   gazebo_material: Gazebo/Grey
   bbox_m:
@@ -47,7 +47,7 @@ extra_parts:
 - slug: raspberry_pi_4_model_b
   label: Raspberry_Pi_4_Model_B
   mesh: package://kerfus_nav/meshes/parts/raspberry_pi_4_model_b.stl
-  facets: 58058
+  facets: 57818
   urdf_material: kerfus_pcb
   gazebo_material: Gazebo/Green
   bbox_m:
@@ -60,7 +60,7 @@ extra_parts:
 - slug: caster_front_mount
   label: Caster_Front_Mount
   mesh: package://kerfus_nav/meshes/parts/caster_front_mount.stl
-  facets: 3208
+  facets: 3200
   urdf_material: kerfus_silver
   gazebo_material: Gazebo/Grey
   bbox_m:
@@ -73,7 +73,7 @@ extra_parts:
 - slug: caster_rear_mount
   label: Caster_Rear_Mount
   mesh: package://kerfus_nav/meshes/parts/caster_rear_mount.stl
-  facets: 3208
+  facets: 3200
   urdf_material: kerfus_silver
   gazebo_material: Gazebo/Grey
   bbox_m:
@@ -99,16 +99,16 @@ extra_parts:
 - slug: xt60_power_connector
   label: XT60_Power_Connector
   mesh: package://kerfus_nav/meshes/parts/xt60_power_connector.stl
-  facets: 4512
+  facets: 2628
   urdf_material: kerfus_silver
   gazebo_material: Gazebo/Grey
   bbox_m:
   - -0.0815
   - -0.0535
-  - -0.0077
-  - 0.0004
-  - 0.0084
-  - 0.0315
+  - -0.0058
+  - -0.0015
+  - 0.0107
+  - 0.0293
 - slug: buck_5v_5a_xy3606_pcb
   label: Buck_5V_5A_XY3606_PCB
   mesh: package://kerfus_nav/meshes/parts/buck_5v_5a_xy3606_pcb.stl

@@ -65,23 +65,22 @@ void pwm_write(uint8_t pin, uint8_t channel, uint32_t duty) {
 // Safe Boot GPIO & H-Bridge Hardware Output Layer
 // =============================================================================
 
+void hw_init_pin_low(uint8_t pin) {
+    // Preload output latch LOW before enabling OUTPUT driver to avoid boot glitches.
+    digitalWrite(pin, LOW);
+    pinMode(pin, OUTPUT);
+    digitalWrite(pin, LOW);
+}
+
 void hw_init_motors() {
-    // Drive EN pins LOW first so the H-bridge outputs stay disabled while
-    // direction pins are configured (prevents boot-time wheel twitch).
-    pinMode(PIN_LEFT_EN, OUTPUT);
-    digitalWrite(PIN_LEFT_EN, LOW);
-    pinMode(PIN_RIGHT_EN, OUTPUT);
-    digitalWrite(PIN_RIGHT_EN, LOW);
-
-    pinMode(PIN_LEFT_IN1, OUTPUT);
-    digitalWrite(PIN_LEFT_IN1, LOW);
-    pinMode(PIN_LEFT_IN2, OUTPUT);
-    digitalWrite(PIN_LEFT_IN2, LOW);
-
-    pinMode(PIN_RIGHT_IN1, OUTPUT);
-    digitalWrite(PIN_RIGHT_IN1, LOW);
-    pinMode(PIN_RIGHT_IN2, OUTPUT);
-    digitalWrite(PIN_RIGHT_IN2, LOW);
+    // Drive EN and direction pins LOW immediately so H-bridge outputs stay
+    // safely disabled at boot (also clears GPIO 14's weak ROM pull-up).
+    hw_init_pin_low(PIN_LEFT_EN);
+    hw_init_pin_low(PIN_RIGHT_EN);
+    hw_init_pin_low(PIN_LEFT_IN1);
+    hw_init_pin_low(PIN_LEFT_IN2);
+    hw_init_pin_low(PIN_RIGHT_IN1);
+    hw_init_pin_low(PIN_RIGHT_IN2);
 
 #if DRIVER_MODE == DRIVER_MODE_DUAL_PWM
     pwm_attach(PIN_LEFT_IN1,  LEDC_CH_LEFT_IN1,  PWM_FREQ_HZ, PWM_RES_BITS);
@@ -140,14 +139,21 @@ void hw_apply_channel(
 
 // Must be called while holding `g_state_mtx`.
 void hw_apply_outputs(const kerfus::ChannelCommand& left, const kerfus::ChannelCommand& right) {
+#if SWAP_LEFT_RIGHT_MOTORS
+    const kerfus::ChannelCommand& ch_a = right;
+    const kerfus::ChannelCommand& ch_b = left;
+#else
+    const kerfus::ChannelCommand& ch_a = left;
+    const kerfus::ChannelCommand& ch_b = right;
+#endif
     hw_apply_channel(
-        left,
+        ch_a,
         PIN_LEFT_EN, LEDC_CH_LEFT_EN,
         PIN_LEFT_IN1, LEDC_CH_LEFT_IN1,
         PIN_LEFT_IN2, LEDC_CH_LEFT_IN2
     );
     hw_apply_channel(
-        right,
+        ch_b,
         PIN_RIGHT_EN, LEDC_CH_RIGHT_EN,
         PIN_RIGHT_IN1, LEDC_CH_RIGHT_IN1,
         PIN_RIGHT_IN2, LEDC_CH_RIGHT_IN2

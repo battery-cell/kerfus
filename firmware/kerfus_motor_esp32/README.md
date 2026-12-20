@@ -22,25 +22,39 @@ Matches `ros2_ws/src/kerfus_nav/kerfus_nav/serial_diff_drive.py` verbatim:
 
 ---
 
-## ESP32 DOIT DevKit V1 (30-Pin) Pinout
+## ESP32 DOIT DevKit V1 (30-Pin) Easy-Wire Pinout
 
-All GPIOs below are chosen to be **boot-strap-safe** — avoiding UART0 (`GPIO 1, 3`), boot mode strap (`GPIO 0`), internal SPI flash (`GPIO 6–11`), MTDI flash-voltage strap (`GPIO 12`), and input-only pins (`GPIO 34–39`) for outputs.
+The 6 L298N motor pins map **1-to-1 straight across pins 6–11 of the ESP32 left header** (`D32..D14` → `ENA..ENB`) with **zero crossed wires** — just peel off one 6-wire female-to-female Dupont ribbon strip plus one `GND` wire on the same side. All GPIOs below are **boot-strap-safe** — avoiding UART0 (`GPIO 1, 3`), boot straps (`GPIO 0, 2, 5, 12, 15`), internal SPI flash (`GPIO 6–11`), and input-only pins (`GPIO 34–39`) for outputs.
 
-| Function | ESP32 GPIO | Direction / Peripheral | L298N / Hardware Connection | Notes |
+```text
+ESP32 Left Header (antenna UP, USB DOWN)       L298N 6-Pin Logic Header
+────────────────────────────────────────       ────────────────────────
+Pin  6: D32 (GPIO 32)  ─────────────────────►  ENA  (Left PWM)
+Pin  7: D33 (GPIO 33)  ─────────────────────►  IN1  (Left Dir 1)
+Pin  8: D25 (GPIO 25)  ─────────────────────►  IN2  (Left Dir 2)
+Pin  9: D26 (GPIO 26)  ─────────────────────►  IN3  (Right Dir 1)
+Pin 10: D27 (GPIO 27)  ─────────────────────►  IN4  (Right Dir 2)
+Pin 11: D14 (GPIO 14)  ─────────────────────►  ENB  (Right PWM)
+Pin 14: GND            ─────────────────────►  GND  (L298N GND terminal)
+```
+
+> **4-wire shortcut (no jumper removal):** Set `#define DRIVER_MODE DRIVER_MODE_DUAL_PWM` in `include/config.h`, leave the L298N `ENA`/`ENB` jumpers **ON**, and plug a 4-wire ribbon straight across the middle 4 pins (`D33..D27` → `IN1..IN4`) plus `GND`.
+
+| Function | ESP32 Silkscreen / GPIO | Direction / Peripheral | L298N / Hardware Connection | Notes |
 |---|---|---|---|---|
-| **Left Motor Enable** | `GPIO 25` | Out / LEDC 20 kHz (10-bit) | L298N `ENA` | Remove L298N `ENA` jumper; driven LOW first at boot |
-| **Left Motor IN1** | `GPIO 26` | Out (or LEDC in `DUAL_PWM`) | L298N `IN1` | Forward direction / FWD PWM |
-| **Left Motor IN2** | `GPIO 27` | Out (or LEDC in `DUAL_PWM`) | L298N `IN2` | Reverse direction / REV PWM |
-| **Right Motor Enable** | `GPIO 32` | Out / LEDC 20 kHz (10-bit) | L298N `ENB` | Remove L298N `ENB` jumper; driven LOW first at boot |
-| **Right Motor IN1** | `GPIO 33` | Out (or LEDC in `DUAL_PWM`) | L298N `IN3` | Forward direction / FWD PWM |
-| **Right Motor IN2** | `GPIO 14` | Out (or LEDC in `DUAL_PWM`) | L298N `IN4` | Reverse direction / REV PWM |
-| **Common Ground** | `GND` | Ground | L298N `GND` & 12V Battery `-` | **Required** shared logic reference |
-| **Left Encoder A / B** *(opt.)* | `GPIO 16` / `GPIO 17` | In (`INPUT_PULLUP`, ISR) | Left Hall Ch A / B | Enable `HAS_ENCODERS 1` in `include/config.h` |
-| **Right Encoder A / B** *(opt.)* | `GPIO 18` / `GPIO 19` | In (`INPUT_PULLUP`, ISR) | Right Hall Ch A / B | Enable `HAS_ENCODERS 1` in `include/config.h` |
-| **12V Battery Sense** *(opt.)* | `GPIO 34` | In (`ADC1_CH6`) | 47 kΩ (+12V) / 10 kΩ (GND) | ~2.11 V @ 12.0 V, ~2.21 V @ 12.6 V; Wi-Fi safe (ADC1) |
-| **Status LED** | `GPIO 2` | Out (onboard blue LED) | Built-in LED (active HIGH) | 1 Hz = idle, solid = driving, 5 Hz = watchdog/low-bat |
+| **Left Motor Enable** | `D32` (`GPIO 32`) | Out / LEDC 20 kHz (10-bit) | L298N `ENA` | Remove L298N `ENA` jumper; driven LOW first at boot |
+| **Left Motor IN1** | `D33` (`GPIO 33`) | Out (or LEDC in `DUAL_PWM`) | L298N `IN1` | Forward direction / FWD PWM |
+| **Left Motor IN2** | `D25` (`GPIO 25`) | Out (or LEDC in `DUAL_PWM`) | L298N `IN2` | Reverse direction / REV PWM |
+| **Right Motor IN1** | `D26` (`GPIO 26`) | Out (or LEDC in `DUAL_PWM`) | L298N `IN3` | Forward direction / FWD PWM |
+| **Right Motor IN2** | `D27` (`GPIO 27`) | Out (or LEDC in `DUAL_PWM`) | L298N `IN4` | Reverse direction / REV PWM |
+| **Right Motor Enable** | `D14` (`GPIO 14`) | Out / LEDC 20 kHz (10-bit) | L298N `ENB` | Remove L298N `ENB` jumper; driven LOW first at boot |
+| **Common Ground** | `GND` (Left Pin 14) | Ground | L298N `GND` & 12V Battery `-` | **Required** shared logic reference (same side as motor pins) |
+| **Left Encoder A / B** *(opt.)* | `RX2` / `TX2` (`GPIO 16` / `17`) | In (`INPUT_PULLUP`, ISR) | Left Hall Ch A / B | Enable `HAS_ENCODERS 1` in `include/config.h` |
+| **Right Encoder A / B** *(opt.)* | `D18` / `D19` (`GPIO 18` / `19`) | In (`INPUT_PULLUP`, ISR) | Right Hall Ch A / B | Enable `HAS_ENCODERS 1` in `include/config.h` |
+| **12V Battery Sense** *(opt.)* | `D34` (`GPIO 34`) | In (`ADC1_CH6`) | 47 kΩ (+12V) / 10 kΩ (GND) | ~2.11 V @ 12.0 V, ~2.21 V @ 12.6 V; Wi-Fi safe (ADC1) |
+| **Status LED** | `D2` (`GPIO 2`) | Out (onboard blue LED) | Built-in LED (active HIGH) | 1 Hz = idle, solid = driving, 5 Hz = watchdog/low-bat |
 
-> **Powering the L298N:** Keep the L298N 12V input connected to the 12V battery and share `GND` with the ESP32. Do **not** feed L298N `+5V` into ESP32 `VIN` if the ESP32 is already powered via USB from the Raspberry Pi 4.
+> **Powering the L298N:** Keep the L298N 12V input connected to the 12V battery and share `GND` with the ESP32. Do **not** connect L298N `+5V` to ESP32 `3V3` or `VIN` when the ESP32 is powered via USB from the Raspberry Pi 4.
 
 ---
 
@@ -129,7 +143,9 @@ ros2 launch kerfus_nav hardware.launch.py \
 | `PWM_MIN_DUTY` | `0.18f` | Deadband floor to break worm-gear stiction & L298N ~2V drop |
 | `MAX_WHEEL_ACCEL_RAD_S2` | `20.0f` | Slew-rate acceleration cap (~0.77 m/s² on Ø77 mm wheels) |
 | `WATCHDOG_TIMEOUT_MS` | `500` | Cuts motors if no valid `V` arrives within 500 ms |
-| `LEFT_MOTOR_INVERT` / `RIGHT_MOTOR_INVERT` | `0` / `0` | Flip wheel direction in software without rewiring |
+| `L298N_RIBBON_REVERSED` | `0` | Set `1` if the 6-wire (or 4-wire) ribbon is plugged in flipped 180° (`D32→ENB..D14→ENA`) |
+| `SWAP_LEFT_RIGHT_MOTORS` | `0` | Set `1` if Left/Right motors are swapped on `OUT1/2` vs `OUT3/4` |
+| `LEFT_MOTOR_INVERT` / `RIGHT_MOTOR_INVERT` | `0` / `0` | Flip a wheel's spin direction in software without rewiring |
 | `HAS_ENCODERS` | `0` | Set `1` to enable `IRAM_ATTR` 4× quadrature ISRs + closed-loop PI |
 | `ENABLE_VBAT_SENSE` | `0` | Set `1` once the 47 kΩ / 10 kΩ divider is wired to `GPIO 34` |
 

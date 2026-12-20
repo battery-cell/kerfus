@@ -288,50 +288,169 @@ def build_xy3606_buck(x0, y0, z0):
 
 
 # =============================================================================
-# Compact Ø77.0 mm Drive Wheels (8 mm D-Shaft, M4 Set Screw, Twin O-Ring Grooves)
+# Compact Ø77.0 mm Support-Free Solid-Hub Drive Wheels
+# (8 mm D-Shaft, Captive M4 Hex Nut + M4 Bolt onto D-Flat, 45° O-Ring Grooves)
 # =============================================================================
 
+def _make_teardrop_z(z0, length, cx, cy, radius):
+    """Build a pure 45-degree self-supporting horizontal hole along +Z (print UP is +Y)."""
+    r = radius
+    d45 = r / math.sqrt(2.0)
+    # Cross-section in (X, Y) plane: lower 270-deg arc + 45-deg roof peaking at y = cy + r*sqrt(2)
+    p_r45 = Vector(cx + d45, cy + d45, z0)
+    p_r0 = Vector(cx + r, cy, z0)
+    p_bot = Vector(cx, cy - r, z0)
+    p_l0 = Vector(cx - r, cy, z0)
+    p_l45 = Vector(cx - d45, cy + d45, z0)
+    p_top = Vector(cx, cy + r * math.sqrt(2.0), z0)
+
+    arc1 = Part.Arc(p_r45, p_r0, p_bot).toShape()
+    arc2 = Part.Arc(p_bot, p_l0, p_l45).toShape()
+    edges = [arc1, arc2, Part.makeLine(p_l45, p_top), Part.makeLine(p_top, p_r45)]
+    face = Part.Face(Part.Wire(edges))
+    return face.extrude(Vector(0.0, 0.0, length))
+
+
+def _make_revolved_profile_y(rz_points):
+    """Revolve a closed (r, y) polygon around the Y axis (X=0, Z=0)."""
+    pts = [Vector(r, y, 0.0) for (r, y) in rz_points]
+    pts.append(pts[0])
+    face = Part.Face(Part.makePolygon(pts))
+    return face.revolve(Vector(0, 0, 0), Vector(0, 1, 0), 360.0)
+
+
 def build_wheel(side_sign=+1.0):
-    """Build a compact spoked Ø77.0 mm wheel with 8 mm D-shaft bore and M4 set screw."""
+    """Build a 100% support-free Ø77.0 mm solid-hub wheel with captive M4 nut & bolt onto D-flat.
+
+    Print-friendly & easy-assembly features (prints flat on y=0 with ZERO supports):
+      - Solid Ø26 mm hub directly joined to 6 flush spokes on y = 0..4.5 mm (zero floating spokes).
+      - Twin 45-degree trapezoidal O-ring grooves (for Ø71 x 3.5 mm O-rings, zero overhang).
+      - Open 8.0 mm D-shaft through-bore with 45-deg lead-in chamfers (no blind ceiling, easy
+        visual alignment, clears the JGY-370 D-flat root shoulder and first-layer elephant's foot).
+      - Open-top self-centering captive M4 hex nut pocket (standard DIN 934 M4 nut: 7.0 mm AF x
+        3.2 mm thick) with 3.45 mm solid load-bearing outer wall; accepts M4x10 (same as motor
+        mounts!), M4x12, M4x14, M4x16, or M4x20 bolts pressing directly onto the steel D-flat.
+      - Straight Ø7.3 mm pure-45-deg teardrop through-rim access port centered between the twin
+        O-rings so an M4 socket-head bolt, 3.0 mm hex key, or PH2 screwdriver passes straight in
+        from outside the wheel without removing O-rings or fighting the rim.
+    """
     r_out = WHEEL_RADIUS                  # 38.5 mm
     r_rim_in = r_out - 7.5                # 31.0 mm
-    r_hub = 13.0
+    r_hub = 13.0                          # Ø26.0 mm solid hub
     w = WHEEL_WIDTH                       # 18.0 mm
 
-    rim = Part.makeCylinder(r_out, w, Vector(0, 0, 0), Vector(0, 1, 0)).cut(
-        Part.makeCylinder(r_rim_in, w + 2.0, Vector(0, -1.0, 0), Vector(0, 1, 0))
-    )
+    # --- 1. Outer Rim with 45° Edge Chamfers & Twin 45° Support-Free O-Ring Grooves ---
+    g_depth = 1.45                        # groove floor at r = 37.05 mm (snug for Ø71x3.5 O-ring)
+    g_r_bot = r_out - g_depth             # 37.05 mm
+    g_half_bot = 0.55                     # 1.1 mm flat groove root
+    g_half_mouth = g_half_bot + g_depth   # 2.0 mm -> 4.0 mm mouth (45-deg walls)
+    g1_y = 3.3                            # spans y = [1.3, 5.3] (root [2.75, 3.85])
+    g2_y = w - 3.3                        # 14.7 mm -> spans y = [12.7, 16.7] (root [14.15, 15.25])
+    bot_ch = 0.4                          # subtle anti-elephant's-foot chamfer on build plate
+    top_ch = 0.6                          # clean top bevel
 
-    for gy in (4.5, w - 4.5):
-        gr = Part.makeCylinder(r_out + 1.0, 3.0, Vector(0, gy - 1.5, 0), Vector(0, 1, 0)).cut(
-            Part.makeCylinder(r_out - 1.7, 3.0, Vector(0, gy - 1.5, 0), Vector(0, 1, 0))
+    rim_profile = [
+        (r_rim_in, 0.0),
+        (r_out - bot_ch, 0.0),
+        (r_out, bot_ch),
+        (r_out, g1_y - g_half_mouth),
+        (g_r_bot, g1_y - g_half_bot),
+        (g_r_bot, g1_y + g_half_bot),
+        (r_out, g1_y + g_half_mouth),
+        (r_out, g2_y - g_half_mouth),
+        (g_r_bot, g2_y - g_half_bot),
+        (g_r_bot, g2_y + g_half_bot),
+        (r_out, g2_y + g_half_mouth),
+        (r_out, w - top_ch),
+        (r_out - top_ch, w),
+        (r_rim_in, w),
+    ]
+    rim = _make_revolved_profile_y(rim_profile)
+
+    # --- 2. Solid Central Hub (y = 0..16.0 mm) + 6 Flush Spokes on Bed (y = 0..4.5 mm) ---
+    hub_h = 16.0
+    web_t = 4.5
+    hub = Part.makeCylinder(r_hub, hub_h, Vector(0, 0, 0), Vector(0, 1, 0))
+    # Subtle 0.5 mm 45-deg top chamfer on outer hub edge for a crisp finished face
+    hub = hub.cut(
+        Part.makeCylinder(r_hub + 1.0, 1.0, Vector(0, hub_h - 0.5, 0), Vector(0, 1, 0)).cut(
+            Part.makeCone(r_hub, r_hub - 0.5, 0.5, Vector(0, hub_h - 0.5, 0), Vector(0, 1, 0))
         )
-        rim = rim.cut(gr)
-
-    hub = Part.makeCylinder(r_hub, w, Vector(0, 0, 0), Vector(0, 1, 0))
-    web_t = 6.5
-    web_y0 = (w - web_t) / 2.0
+    )
+    # Trim a clean flat vertical bolt-seat pad on the -Z face of the hub at z = -12.2 mm
+    # (distance from steel D-flat z=-3.0 to z=-12.2 is 9.2 mm -> M4x10/12/14/16/20 ALL reach!)
+    hub = hub.cut(make_box(-5.2, 5.2, -1.0, hub_h + 1.0, -15.0, -12.2))
 
     spokes = []
     for i in range(6):
-        sp = Part.makeBox(r_rim_in - r_hub + 5.0, web_t, 6.5, Vector(r_hub - 2.5, web_y0, -3.25))
+        sp = Part.makeBox(r_rim_in - r_hub + 4.0, web_t, 6.5, Vector(r_hub - 2.0, 0.0, -3.25))
         sp.rotate(Vector(0, 0, 0), Vector(0, 1, 0), i * 60.0)
         spokes.append(sp)
 
     wheel = fuse_all([rim, hub] + spokes)
 
-    # Exact 8.0 mm D-shaft bore (+0.15 mm clearance; Left motor flat is on -Z at Z=-3.0 mm)
-    shaft_depth = 15.0
-    shaft_cyl = Part.makeCylinder(4.15, shaft_depth + 1.0, Vector(0, -1.0, 0), Vector(0, 1, 0))
-    d_trim = make_box(-6.0, 6.0, -2.0, shaft_depth + 3.0, -6.0, -3.15)
-    wheel = wheel.cut(shaft_cyl.cut(d_trim))
+    # --- 3. Exact 8.0 mm D-Shaft Through-Bore (+0.15 mm Clearance & 45° Lead-In Chamfers) ---
+    bore_r = 4.15
+    flat_z = -3.15
+    shaft_cyl = Part.makeCylinder(bore_r, hub_h + 2.0, Vector(0, -1.0, 0), Vector(0, 1, 0))
+    # 45-deg sloped entry on the D-flat (y = 0..1.0 mm) clears the JGY-370 D-flat root shoulder!
+    d_trim_pts = [
+        Vector(-6.0, -1.0, -6.0),
+        Vector(-6.0, hub_h + 2.0, -6.0),
+        Vector(-6.0, hub_h + 2.0, flat_z),
+        Vector(-6.0, 1.0, flat_z),
+        Vector(-6.0, 0.0, flat_z - 1.0),
+        Vector(-6.0, -1.0, flat_z - 1.0),
+        Vector(-6.0, -1.0, -6.0),
+    ]
+    d_trim = Part.Face(Part.makePolygon(d_trim_pts)).extrude(Vector(12.0, 0.0, 0.0))
+    d_bore = shaft_cyl.cut(d_trim)
 
-    # M4 set screw hole pressing straight onto the -Z D-flat
-    set_screw = Part.makeCylinder(1.65, r_hub + 2.0, Vector(0.0, 7.5, -(r_hub + 1.0)), Vector(0, 0, 1))
-    wheel = wheel.cut(set_screw)
+    bot_bore_ch = Part.makeCone(bore_r + 0.6, bore_r, 0.6, Vector(0, -0.1, 0), Vector(0, 1, 0)).cut(d_trim)
+    top_bore_ch = Part.makeCone(bore_r, bore_r + 0.6, 0.6, Vector(0, hub_h - 0.5, 0), Vector(0, 1, 0)).cut(d_trim)
+    wheel = wheel.cut(d_bore).cut(bot_bore_ch).cut(top_bore_ch)
 
-    # Outer cosmetic hubcap recess
-    wheel = wheel.cut(Part.makeCylinder(7.5, 2.0, Vector(0, w - 2.0, 0), Vector(0, 1, 0)))
+    # --- 4. Open-Top Self-Centering Captive M4 Hex Nut Trap (ZERO Overhangs!) ---
+    # Standard DIN 934 M4 hex nut: 7.0 mm AF x 3.2 mm thick -> pocket 7.30 mm AF x 3.60 mm thick.
+    # Placed at z = [-8.75, -5.15]: 2.0 mm inner wall to D-bore, 3.45 mm solid outer thrust wall!
+    bolt_y = 9.0
+    nut_af = 7.30
+    nut_half_af = nut_af / 2.0            # 3.65 mm
+    nut_r_corner = nut_half_af / math.cos(math.radians(30.0))  # 4.215 mm (bottom at y = 4.785 mm!)
+    nut_z0, nut_z1 = -8.75, -5.15         # 3.60 mm thick pocket
+
+    nut_pts = [
+        Vector(0.0, bolt_y - nut_r_corner, nut_z0),
+        Vector(nut_half_af, bolt_y - nut_r_corner * 0.5, nut_z0),
+        Vector(nut_half_af, hub_h + 1.0, nut_z0),
+        Vector(-nut_half_af, hub_h + 1.0, nut_z0),
+        Vector(-nut_half_af, bolt_y - nut_r_corner * 0.5, nut_z0),
+        Vector(0.0, bolt_y - nut_r_corner, nut_z0),
+    ]
+    nut_slot = Part.Face(Part.makePolygon(nut_pts)).extrude(Vector(0.0, 0.0, nut_z1 - nut_z0))
+
+    # Clean 45-deg top funnel bevel on the nut drop-in mouth (no loft seams -> 100% BOP-valid!)
+    nut_bevel_pts = [
+        Vector(-nut_half_af, hub_h - 0.6, nut_z0),
+        Vector(-nut_half_af - 1.0, hub_h + 0.4, nut_z0),
+        Vector(nut_half_af + 1.0, hub_h + 0.4, nut_z0),
+        Vector(nut_half_af, hub_h - 0.6, nut_z0),
+        Vector(-nut_half_af, hub_h - 0.6, nut_z0),
+    ]
+    nut_bevel = Part.Face(Part.makePolygon(nut_bevel_pts)).extrude(Vector(0.0, 0.0, nut_z1 - nut_z0))
+    wheel = wheel.cut(nut_slot).cut(nut_bevel)
+
+    # --- 5. Radial M4 Bolt Tunnel onto -Z D-Flat (Pure 45° Teardrop Roof -> Zero Droop!) ---
+    # Ø4.4 mm clearance hole straight from hub outer face through the captive M4 nut onto the D-flat
+    bolt_hole = _make_teardrop_z(-14.5, 13.5, cx=0.0, cy=bolt_y, radius=2.2)
+    wheel = wheel.cut(bolt_hole)
+
+    # --- 6. Straight Through-Rim Tool & Bolt Access Port (Pure 45° Teardrop, Zero Overhangs!) ---
+    # Ø7.3 mm teardrop port spans y = [5.35, 14.16 mm], cleanly between Groove 1 ([1.3, 5.3]) and
+    # Groove 2 root ([14.15, 15.25]). Fits a full Ø7.0 mm M4 socket-head cap screw, 3.0 mm hex key,
+    # or PH2 Phillips screwdriver straight from outside the wheel without removing the O-rings!
+    rim_port = _make_teardrop_z(-40.5, 12.0, cx=0.0, cy=bolt_y, radius=3.65)
+    wheel = wheel.cut(rim_port)
 
     if side_sign > 0:
         wheel.translate(Vector(0.0, WHEEL_INNER_Y, AXLE_Z))
@@ -340,7 +459,8 @@ def build_wheel(side_sign=+1.0):
         wheel.rotate(Vector(0, 0, 0), Vector(0, 1, 0), 180.0)
         wheel.translate(Vector(0.0, -WHEEL_INNER_Y, AXLE_Z))
 
-    return wheel.removeSplitter()
+    # Avoid removeSplitter() on revolved/cylindrical seams so the exported STL stays 100% watertight
+    return wheel
 
 
 # =============================================================================
@@ -881,7 +1001,7 @@ def main():
 
     print(f"\n6. Exporting print-ready STLs -> {os.path.basename(STL_DIR)}/ ...")
     os.makedirs(STL_DIR, exist_ok=True)
-    # 01_Lower_Tub.stl, 04_Rear_Battery_Door.stl, 05_Wheel_77mm_Print_x2.stl are unchanged — only rewrite if missing!
+    # 01_Lower_Tub.stl and 04_Rear_Battery_Door.stl are unchanged — only rewrite if missing!
     tub_stl = os.path.join(STL_DIR, '01_Lower_Tub.stl')
     if not os.path.exists(tub_stl):
         export_flat_stl(chassis['Chassis_01_Lower_Tub'], tub_stl)
@@ -893,8 +1013,7 @@ def main():
     if not os.path.exists(door_stl):
         export_flat_stl(chassis['Chassis_04_Rear_Battery_Door'], door_stl, rot_y_deg=-90.0)
     wheel_stl = os.path.join(STL_DIR, '05_Wheel_77mm_Print_x2.stl')
-    if not os.path.exists(wheel_stl):
-        export_flat_stl(hw['Wheel_Left'], wheel_stl, rot_x_deg=90.0, lin_defl=0.14)
+    export_flat_stl(hw['Wheel_Left'], wheel_stl, rot_x_deg=90.0, lin_defl=0.10)
 
     if not getattr(FreeCAD, 'GuiUp', False):
         FreeCAD.closeDocument(doc.Name)

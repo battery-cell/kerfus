@@ -606,6 +606,57 @@ bool test_led_state_machine() {
     return true;
 }
 
+// =============================================================================
+// 10. Easy-Wire Pinout & Boot-Safety Invariant Tests
+// =============================================================================
+
+bool test_easy_wire_pinout() {
+    const int motor_pins[6] = {
+        PIN_LEFT_EN, PIN_LEFT_IN1, PIN_LEFT_IN2,
+        PIN_RIGHT_IN1, PIN_RIGHT_IN2, PIN_RIGHT_EN,
+    };
+
+#if L298N_RIBBON_REVERSED
+    // Reversed 180 deg ribbon: D14=ENA, D27=IN1, D26=IN2, D25=IN3, D33=IN4, D32=ENB
+    EXPECT_EQ(PIN_LEFT_EN,   14);
+    EXPECT_EQ(PIN_LEFT_IN1,  27);
+    EXPECT_EQ(PIN_LEFT_IN2,  26);
+    EXPECT_EQ(PIN_RIGHT_IN1, 25);
+    EXPECT_EQ(PIN_RIGHT_IN2, 33);
+    EXPECT_EQ(PIN_RIGHT_EN,  32);
+#else
+    // Straight 1-to-1 ribbon across ESP32 left header pins 6..11 -> L298N ENA..ENB
+    EXPECT_EQ(PIN_LEFT_EN,   32);
+    EXPECT_EQ(PIN_LEFT_IN1,  33);
+    EXPECT_EQ(PIN_LEFT_IN2,  25);
+    EXPECT_EQ(PIN_RIGHT_IN1, 26);
+    EXPECT_EQ(PIN_RIGHT_IN2, 27);
+    EXPECT_EQ(PIN_RIGHT_EN,  14);
+#endif
+
+    // Every motor pin must be a valid output GPIO (<= 33) and avoid flash/UART0/straps.
+    for (int i = 0; i < 6; ++i) {
+        const int p = motor_pins[i];
+        EXPECT_TRUE(p >= 0 && p <= 33);
+        EXPECT_FALSE(p >= 6 && p <= 11);  // Internal SPI flash
+        EXPECT_FALSE(p == 0 || p == 1 || p == 2 || p == 3 || p == 5 || p == 12 || p == 15);
+    }
+
+    // All assigned pins (6 motor + 4 encoder + 1 VBAT ADC + 1 LED) must be distinct.
+    const int all_pins[12] = {
+        PIN_LEFT_EN, PIN_LEFT_IN1, PIN_LEFT_IN2,
+        PIN_RIGHT_IN1, PIN_RIGHT_IN2, PIN_RIGHT_EN,
+        PIN_LEFT_ENC_A, PIN_LEFT_ENC_B, PIN_RIGHT_ENC_A, PIN_RIGHT_ENC_B,
+        PIN_VBAT_ADC, PIN_LED,
+    };
+    for (int i = 0; i < 12; ++i) {
+        for (int j = i + 1; j < 12; ++j) {
+            EXPECT_FALSE(all_pins[i] == all_pins[j]);
+        }
+    }
+    return true;
+}
+
 }  // namespace
 
 int main() {
@@ -620,6 +671,7 @@ int main() {
     run_test("quadrature_and_closed_loop_pi", test_quadrature_and_closed_loop_pi);
     run_test("vbat_hysteresis_and_status", test_vbat_hysteresis_and_status);
     run_test("led_state_machine", test_led_state_machine);
+    run_test("easy_wire_pinout", test_easy_wire_pinout);
 
     std::printf("\nSummary: %d/%d tests passed.\n", g_tests_run - g_tests_failed, g_tests_run);
     return (g_tests_failed == 0) ? 0 : 1;

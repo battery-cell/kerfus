@@ -54,7 +54,7 @@ flowchart LR
 
     RPI <-->|USB /dev/kerfus_lidar| LIDAR["RPLIDAR A1M8<br/>Top 360° Scanner"]
     RPI <-->|USB /dev/kerfus_mcu| ESP["ESP32 DOIT DevKit V1<br/>FreeRTOS Motor MCU"]
-    ESP -->|GPIO 25-27, 32, 33, 14 + GND| L298
+    ESP -->|D32-D14 straight ribbon + GND| L298
 ```
 
 ### Power Budget & Runtime
@@ -62,18 +62,24 @@ flowchart LR
 - **12V Motor Drive (`L298N`):** 2× JGY-370 cruising (`~7.2 W` avg, `~3.6 A` stall peak).
 - **Total Average Draw:** **`~20.1 W` (`~1.81 A` @ 11.1 V)** → **~1.6–1.8 hours** continuous runtime on 3× 3500 mAh 18650 cells (~34 Wh usable), protected by a **10 A** mini blade fuse.
 
-### ESP32 DOIT DevKit V1 ↔ L298N Pinout (`firmware/kerfus_motor_esp32/include/config.h`)
-| Function | ESP32 GPIO | L298N Pin | Notes |
-|---|---:|---|---|
-| Left PWM | **GPIO 25** | `ENA` | **Remove ENA jumper cap** (20 kHz LEDC PWM) |
-| Left Dir 1 / 2 | **GPIO 26 / 27** | `IN1 / IN2` | Boot-safe digital outputs |
-| Right PWM | **GPIO 32** | `ENB` | **Remove ENB jumper cap** (20 kHz LEDC PWM) |
-| Right Dir 1 / 2 | **GPIO 33 / 14** | `IN3 / IN4` | Boot-safe digital outputs |
-| Common Ground | **GND** | `GND` | Tie to L298N GND & WAGO GND; do **NOT** tie L298N `+5V` to ESP32 `3V3`/`VIN` |
-| *(Optional)* Left Encoder A / B | **GPIO 16 / 17** | Hall Ch A / B | Set `HAS_ENCODERS 1` in `config.h` |
-| *(Optional)* Right Encoder A / B | **GPIO 18 / 19** | Hall Ch A / B | Set `HAS_ENCODERS 1` in `config.h` |
-| *(Optional)* Battery Sense | **GPIO 34** (ADC1) | 47kΩ / 10kΩ divider | Set `ENABLE_VBAT_SENSE 1` in `config.h` |
-| Onboard Status LED | **GPIO 2** | Onboard Blue LED | 1 Hz = idle, Solid = driving, 5 Hz = watchdog/low-bat |
+### ESP32 DOIT DevKit V1 ↔ L298N Easy-Wire Pinout (`firmware/kerfus_motor_esp32/include/config.h`)
+Uses a **straight 1-to-1 6-wire ribbon** across ESP32 left header pins 6–11 (`D32..D14` → `ENA..ENB`) with **zero crossed wires**, plus `GND` on the same header (Pin 14):
+
+| Function | ESP32 Left Header | L298N Pin | Notes |
+|---|---|---|---|
+| Left PWM | **D32** (`GPIO 32`, Pin 6) | `ENA` | **Remove ENA jumper cap** (20 kHz LEDC PWM) |
+| Left Dir 1 | **D33** (`GPIO 33`, Pin 7) | `IN1` | Boot-safe digital output (or FWD PWM in 4-wire `DUAL_PWM`) |
+| Left Dir 2 | **D25** (`GPIO 25`, Pin 8) | `IN2` | Boot-safe digital output (or REV PWM in 4-wire `DUAL_PWM`) |
+| Right Dir 1 | **D26** (`GPIO 26`, Pin 9) | `IN3` | Boot-safe digital output (or FWD PWM in 4-wire `DUAL_PWM`) |
+| Right Dir 2 | **D27** (`GPIO 27`, Pin 10) | `IN4` | Boot-safe digital output (or REV PWM in 4-wire `DUAL_PWM`) |
+| Right PWM | **D14** (`GPIO 14`, Pin 11) | `ENB` | **Remove ENB jumper cap** (20 kHz LEDC PWM) |
+| Common Ground | **GND** (Pin 14) | `GND` | Tie to L298N GND & WAGO GND; do **NOT** tie L298N `+5V` to ESP32 `3V3`/`VIN` |
+| *(Optional)* Left Encoder A / B | **RX2 / TX2** (`GPIO 16 / 17`) | Hall Ch A / B | Set `HAS_ENCODERS 1` in `config.h` |
+| *(Optional)* Right Encoder A / B | **D18 / D19** (`GPIO 18 / 19`) | Hall Ch A / B | Set `HAS_ENCODERS 1` in `config.h` |
+| *(Optional)* Battery Sense | **D34** (`GPIO 34`, ADC1) | 47kΩ / 10kΩ divider | Set `ENABLE_VBAT_SENSE 1` in `config.h` |
+| Onboard Status LED | **D2** (`GPIO 2`) | Onboard Blue LED | 1 Hz = idle, Solid = driving, 5 Hz = watchdog/low-bat |
+
+> **4-Wire Shortcut:** Set `DRIVER_MODE` to `DRIVER_MODE_DUAL_PWM` in `config.h`, leave the `ENA`/`ENB` jumpers **ON**, and wire only `D33..D27` → `IN1..IN4` + `GND`. If you plug the ribbon in flipped 180° or swap Left/Right motor leads, flip `L298N_RIBBON_REVERSED` or `SWAP_LEFT_RIGHT_MOTORS` to `1` without rewiring.
 
 > **USB Port Tip (`udev`):** Both RPLIDAR A1M8 and ESP32 DevKit commonly enumerate as `/dev/ttyUSB0` & `/dev/ttyUSB1`. Install [`firmware/kerfus_motor_esp32/99-kerfus-usb.rules`](../firmware/kerfus_motor_esp32/99-kerfus-usb.rules) on the Raspberry Pi 4 so they always bind to `/dev/kerfus_lidar` and `/dev/kerfus_mcu`.
 
@@ -90,8 +96,10 @@ Every part fits comfortably inside **`350 × 350 × 600 mm`** (and even on a **`
 | `02_Electronics_Deck.stl` | 1 | `210.4 × 136.4 × 14.7` | ~31 g | **None** |
 | `03_Top_Cover_PrintUpsideDown.stl` | 1 | `218.0 × 144.0 × 37.0` | ~60 g | **None** (prints flat roof-down!) |
 | `04_Rear_Battery_Door.stl` | 1 | `35.7 × 84.2 × 3.4` | ~2 g | **None** *(unchanged)* |
-| `05_Wheel_77mm_Print_x2.stl` | **2** | `77.0 × 77.0 × 18.0` | ~24 g ea | **None** *(unchanged)* |
-| **TOTAL** | **6 prints** | **Max 218 × 144 × 48 mm** | **~236 g** *(¼ spool!)* | **ZERO!** |
+| `05_Wheel_77mm_Print_x2.stl` | **2** | `77.0 × 77.0 × 18.0` | ~23 g ea | **None** (100% support-free flat base, 45° grooves & captive M4 nut hub!) |
+| **TOTAL** | **6 prints** | **Max 218 × 144 × 48 mm** | **~234 g** *(¼ spool!)* | **ZERO!** |
+
+> **Wheel Print & Hub Highlight:** `05_Wheel_77mm_Print_x2.stl` prints flat on the inner face with **zero overhangs > 45°** (solid Ø26 mm hub, 6 flush spokes, 45° trapezoidal O-ring grooves, open D-shaft through-bore, drop-in captive M4 hex nut pocket, and a pure 45° teardrop through-rim access port). See [`07_micro_wheel_clamp.png`](renders_micro/07_micro_wheel_clamp.png).
 
 ---
 
@@ -120,10 +128,10 @@ Every part fits comfortably inside **`350 × 350 × 600 mm`** (and even on a **`
 
 ### Fastener List
 - **M4 × 10 mm** (×8): Left & Right JGY-370 motors into `01_Lower_Tub` bulkheads
-- **M4 × 12 mm** (×2): Wheel D-shaft set screws (tightening onto flat!)
+- **M4 × 10–16 mm** (×2) + **M4 hex nuts** (×2): Left & Right wheel solid-hub captive-nut D-shaft lock bolts (`M4×10`, `M4×12`, `M4×14`, `M4×16`, or `M4×20` all fit!)
 - **M3 × 40 mm** (×4): Corner top-down tie-down screws locking `03_Top_Cover` + `02_Electronics_Deck` + `01_Lower_Tub`
 - **M3 × 10 mm** (×10): Electronics Deck mid/bulkhead mounts (4), L298N (4), Rear Battery Door (2)
-- **M3 × 14 mm** (×4) + M3 nuts: Top-rear horizontal 4010 Cooling Fan onto `03_Top_Cover` roof
+- **M3 × 14 mm** (×4) + **M3 nuts** (×4): Top-rear horizontal 4010 Cooling Fan onto `03_Top_Cover` roof
 - **M2.5 × 8 mm** (×8): Raspberry Pi 4 (4), RPLIDAR A1M8 (4)
 - **M2 × 6 mm** (×4): Front & Rear Pololu 1/2" Casters (4)
 
@@ -132,7 +140,7 @@ Every part fits comfortably inside **`350 × 350 × 600 mm`** (and even on a **`
 ## 5. Quick Assembly & Runbook
 
 1. **Bench Pre-Check:** Verify **XY-3606** outputs a clean `5.0–5.2 V` on a multimeter BEFORE connecting the Raspberry Pi 4. Flash the FreeRTOS firmware from [`firmware/kerfus_motor_esp32/`](../firmware/kerfus_motor_esp32/) onto the ESP32 (`pio run -t upload`).
-2. **Lower Tub (`01_Lower_Tub`):** Bolt on front/rear Pololu 1/2" casters, mount both JGY-370 motors (cans pointing rearward `-X`, shafts emerging through side portals), fit O-rings & `Ø77 mm` wheels (Left flat `-Z`, Right flat `+Z`), and strap the 3S 18650 pack inside the central tunnel (XT60 facing rear `-X`).
+2. **Lower Tub (`01_Lower_Tub`):** Bolt on front/rear Pololu 1/2" casters, mount both JGY-370 motors (cans pointing rearward `-X`, shafts emerging through side portals), fit O-rings & `Ø77 mm` wheels (drop an **M4 hex nut** into the open-top V-pocket in the solid hub, start an **M4×10–16 mm** bolt loosely, slide onto the 8 mm D-shaft aligning the flat — Left `-Z`, Right `+Z` — and tighten straight onto the D-flat through the outer-rim tool access port!), and strap the 3S 18650 pack inside the central tunnel (XT60 facing rear `-X`).
 3. **Electronics Deck (`02_Electronics_Deck`):** Bolt the deck down with 4× M3×10 screws first, then populate RPi 4, snap the **XY-3606** into its open-end cradle (with USB-A / 5V OUT facing `+X` toward the front wiring channel and optional zip-tie retention), mount L298N (remove ENA/ENB jumpers!), snap the **ESP32 DOIT DevKit V1** into its raised pin-safe cradle (plugging female Dupont jumpers onto its underneath pins through the twin deck slots), snap in the rotated WAGO buses & 10A fuse, wire per Section 2, and plug the USB cables (XY-3606 → RPi 4 USB-C, RPi 4 → ESP32 micro-USB).
 4. **Top Cover & RPLIDAR (`03_Top_Cover` + `04_Rear_Battery_Door`):** Bolt the 4010 cooling fan flat underneath the rear roof grille (exhausting upward pulls cool intake air through the front louvers straight across the L298N heatsink, XY-3606, and RPi 4), connect fan leads to XY-3606 5V screw terminals, lower the low-profile lid, secure with 4× M3×40 corner screws, bolt the RPLIDAR A1M8 on top (feeding USB through the rear slot into RPi 4), plug in the battery XT60, and screw on the rear battery door.
 5. **Boot & Run ROS 2:**

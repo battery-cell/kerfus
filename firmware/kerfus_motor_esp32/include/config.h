@@ -53,34 +53,83 @@ static constexpr uint8_t LEDC_CH_RIGHT_IN2 = 5;  // DUAL_PWM mode
 #endif
 
 // =============================================================================
-// Boot-Strap-Safe ESP32 DOIT DevKit V1 GPIO Pinout
+// Easy-Wire Contiguous ESP32 DOIT DevKit V1 (30-pin) <-> L298N Pinout
 // =============================================================================
-// Avoided pins:
-//   - GPIO 0, 1, 3  : USB UART0 (TX/RX) & boot mode strap
-//   - GPIO 6..11    : Internal SPI flash
-//   - GPIO 12       : MTDI flash voltage strapping pin (must stay LOW on boot)
-//   - GPIO 34..39   : Input-only (used ONLY for ADC VBAT on GPIO 34)
+// Matches the L298N 6-pin logic header (ENA, IN1, IN2, IN3, IN4, ENB) 1-to-1
+// straight across pins 6..11 of the ESP32 LEFT header — ZERO crossed wires!
+//
+//   ESP32 Left Header (antenna UP, USB DOWN)     L298N 6-Pin Logic Header
+//   ----------------------------------------     ------------------------
+//   Pin  6: D32 (GPIO 32)  ===================>  ENA  (Left PWM)
+//   Pin  7: D33 (GPIO 33)  ===================>  IN1  (Left Dir 1)
+//   Pin  8: D25 (GPIO 25)  ===================>  IN2  (Left Dir 2)
+//   Pin  9: D26 (GPIO 26)  ===================>  IN3  (Right Dir 1)
+//   Pin 10: D27 (GPIO 27)  ===================>  IN4  (Right Dir 2)
+//   Pin 11: D14 (GPIO 14)  ===================>  ENB  (Right PWM)
+//   Pin 14: GND            ===================>  GND  (L298N GND terminal)
+//
+// Use one flat 6-wire female-to-female Dupont ribbon strip from D32..D14 to
+// ENA..ENB (with ENA/ENB jumpers removed), plus one GND wire on the same side.
+//
+// Optional 4-wire shortcut (keep L298N ENA & ENB jumpers ON!):
+//   Set DRIVER_MODE to DRIVER_MODE_DUAL_PWM above and plug a 4-wire ribbon
+//   straight across the middle 4 pins: D33->IN1, D25->IN2, D26->IN3, D27->IN4
+//   plus GND.
+//
+// Boot-strap-safe: avoids UART0 (1, 3), boot straps (0, 2, 5, 12, 15),
+// internal SPI flash (6..11), and input-only pins (34..39) for outputs.
 
-// Left Motor (L298N Channel A)
-#ifndef PIN_LEFT_EN
-#define PIN_LEFT_EN  25  // ENA (PWM in L298N, EN in DUAL_PWM)
-#endif
-#ifndef PIN_LEFT_IN1
-#define PIN_LEFT_IN1 26  // IN1 (DIR in L298N, FWD PWM in DUAL_PWM)
-#endif
-#ifndef PIN_LEFT_IN2
-#define PIN_LEFT_IN2 27  // IN2 (DIR in L298N, REV PWM in DUAL_PWM)
+// Set to 1 if you plugged the 6-wire (or 4-wire) ribbon in flipped 180 deg
+// (D32->ENB, D33->IN4, D25->IN3, D26->IN2, D27->IN1, D14->ENA) — no rewiring!
+#ifndef L298N_RIBBON_REVERSED
+#define L298N_RIBBON_REVERSED 0
 #endif
 
-// Right Motor (L298N Channel B)
-#ifndef PIN_RIGHT_EN
-#define PIN_RIGHT_EN  32  // ENB (PWM in L298N, EN in DUAL_PWM)
+// Set to 1 if the Left motor is wired to L298N OUT3/OUT4 and Right to OUT1/OUT2.
+#ifndef SWAP_LEFT_RIGHT_MOTORS
+#define SWAP_LEFT_RIGHT_MOTORS 0
 #endif
-#ifndef PIN_RIGHT_IN1
-#define PIN_RIGHT_IN1 33  // IN3 (DIR in L298N, FWD PWM in DUAL_PWM)
-#endif
-#ifndef PIN_RIGHT_IN2
-#define PIN_RIGHT_IN2 14  // IN4 (DIR in L298N, REV PWM in DUAL_PWM)
+
+#if L298N_RIBBON_REVERSED
+  // Flipped 180 deg ribbon: D32=ENB, D33=IN4, D25=IN3, D26=IN2, D27=IN1, D14=ENA
+  #ifndef PIN_LEFT_EN
+  #define PIN_LEFT_EN   14  // D14 -> ENA (PWM in L298N, optional EN in DUAL_PWM)
+  #endif
+  #ifndef PIN_LEFT_IN1
+  #define PIN_LEFT_IN1  27  // D27 -> IN1 (DIR in L298N, FWD PWM in DUAL_PWM)
+  #endif
+  #ifndef PIN_LEFT_IN2
+  #define PIN_LEFT_IN2  26  // D26 -> IN2 (DIR in L298N, REV PWM in DUAL_PWM)
+  #endif
+  #ifndef PIN_RIGHT_IN1
+  #define PIN_RIGHT_IN1 25  // D25 -> IN3 (DIR in L298N, FWD PWM in DUAL_PWM)
+  #endif
+  #ifndef PIN_RIGHT_IN2
+  #define PIN_RIGHT_IN2 33  // D33 -> IN4 (DIR in L298N, REV PWM in DUAL_PWM)
+  #endif
+  #ifndef PIN_RIGHT_EN
+  #define PIN_RIGHT_EN  32  // D32 -> ENB (PWM in L298N, optional EN in DUAL_PWM)
+  #endif
+#else
+  // Straight 1-to-1 ribbon (default): D32=ENA, D33=IN1, D25=IN2, D26=IN3, D27=IN4, D14=ENB
+  #ifndef PIN_LEFT_EN
+  #define PIN_LEFT_EN   32  // D32 -> ENA (PWM in L298N, optional EN in DUAL_PWM)
+  #endif
+  #ifndef PIN_LEFT_IN1
+  #define PIN_LEFT_IN1  33  // D33 -> IN1 (DIR in L298N, FWD PWM in DUAL_PWM)
+  #endif
+  #ifndef PIN_LEFT_IN2
+  #define PIN_LEFT_IN2  25  // D25 -> IN2 (DIR in L298N, REV PWM in DUAL_PWM)
+  #endif
+  #ifndef PIN_RIGHT_IN1
+  #define PIN_RIGHT_IN1 26  // D26 -> IN3 (DIR in L298N, FWD PWM in DUAL_PWM)
+  #endif
+  #ifndef PIN_RIGHT_IN2
+  #define PIN_RIGHT_IN2 27  // D27 -> IN4 (DIR in L298N, REV PWM in DUAL_PWM)
+  #endif
+  #ifndef PIN_RIGHT_EN
+  #define PIN_RIGHT_EN  14  // D14 -> ENB (PWM in L298N, optional EN in DUAL_PWM)
+  #endif
 #endif
 
 // Flip a wheel's direction in software without rewiring.

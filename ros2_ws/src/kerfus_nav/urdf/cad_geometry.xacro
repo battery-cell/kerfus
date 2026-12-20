@@ -36,7 +36,7 @@
   </xacro:macro>
 
   <xacro:macro name="kerfus_cad_extra_visuals">
-    <!-- Imported assembly part: Getriebe_Motor_Left (8858 facets) -->
+    <!-- Imported assembly part: Getriebe_Motor_Left (8774 facets) -->
     <visual name="getriebe_motor_left_visual">
       <origin xyz="0.0 0.0 0.0" rpy="0.0 0.0 0.0"/>
       <geometry>
@@ -44,7 +44,7 @@
       </geometry>
       <material name="kerfus_metal"/>
     </visual>
-    <!-- Imported assembly part: Getriebe_Motor_Right (8858 facets) -->
+    <!-- Imported assembly part: Getriebe_Motor_Right (8774 facets) -->
     <visual name="getriebe_motor_right_visual">
       <origin xyz="0.0 0.0 0.0" rpy="0.0 0.0 0.0"/>
       <geometry>
@@ -52,7 +52,7 @@
       </geometry>
       <material name="kerfus_metal"/>
     </visual>
-    <!-- Imported assembly part: Raspberry_Pi_4_Model_B (58058 facets) -->
+    <!-- Imported assembly part: Raspberry_Pi_4_Model_B (57818 facets) -->
     <visual name="raspberry_pi_4_model_b_visual">
       <origin xyz="0.0 0.0 0.0" rpy="0.0 0.0 0.0"/>
       <geometry>
@@ -60,7 +60,7 @@
       </geometry>
       <material name="kerfus_pcb"/>
     </visual>
-    <!-- Imported assembly part: Caster_Front_Mount (3208 facets) -->
+    <!-- Imported assembly part: Caster_Front_Mount (3200 facets) -->
     <visual name="caster_front_mount_visual">
       <origin xyz="0.0 0.0 0.0" rpy="0.0 0.0 0.0"/>
       <geometry>
@@ -68,7 +68,7 @@
       </geometry>
       <material name="kerfus_silver"/>
     </visual>
-    <!-- Imported assembly part: Caster_Rear_Mount (3208 facets) -->
+    <!-- Imported assembly part: Caster_Rear_Mount (3200 facets) -->
     <visual name="caster_rear_mount_visual">
       <origin xyz="0.0 0.0 0.0" rpy="0.0 0.0 0.0"/>
       <geometry>
@@ -84,7 +84,7 @@
       </geometry>
       <material name="kerfus_white"/>
     </visual>
-    <!-- Imported assembly part: XT60_Power_Connector (4512 facets) -->
+    <!-- Imported assembly part: XT60_Power_Connector (2628 facets) -->
     <visual name="xt60_power_connector_visual">
       <origin xyz="0.0 0.0 0.0" rpy="0.0 0.0 0.0"/>
       <geometry>
