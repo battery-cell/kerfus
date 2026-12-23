@@ -31,6 +31,7 @@ setup(
             'frontier_explorer = kerfus_nav.frontier_explorer:main',
             'area_traverser = kerfus_nav.area_traverser:main',
             'serial_diff_drive = kerfus_nav.serial_diff_drive:main',
+            'kinect_driver = kerfus_nav.kinect_driver:main',
             'save_map = kerfus_nav.save_map:main',
             'import_cad = kerfus_nav.import_cad:main',
             'map_editor = kerfus_nav.map_editor:main',

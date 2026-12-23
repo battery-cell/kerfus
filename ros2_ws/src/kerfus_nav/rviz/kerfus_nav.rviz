@@ -54,6 +54,20 @@ Visualization Manager:
       Topic:
         Reliability Policy: Best Effort
         Value: /scan
+    - Class: rviz_default_plugins/Image
+      Enabled: true
+      Name: Kinect RGB Camera
+      Topic:
+        Reliability Policy: Best Effort
+        Value: /camera/image_raw
+    - Class: rviz_default_plugins/PointCloud2
+      Enabled: false
+      Name: Kinect Depth Cloud
+      Size (m): 0.02
+      Style: Flat Squares
+      Topic:
+        Reliability Policy: Best Effort
+        Value: /camera/points
     - Class: rviz_default_plugins/Path
       Color: 25; 220; 90
       Enabled: true

@@ -1,25 +1,32 @@
 # =============================================================================
-# Kerfus Persistent USB Serial Symlinks for Raspberry Pi 4
+# Kerfus Persistent USB Rules — Interchangeable Xbox 360 Kinect / RPLIDAR A1M8
 # =============================================================================
-# Prevents RPLIDAR A1M8 and ESP32 DOIT DevKit V1 from swapping /dev/ttyUSB0 and
-# /dev/ttyUSB1 across reboots, and stops ModemManager from probing/resetting them.
+# 1. Grants non-root libfreenect access to Microsoft Xbox 360 Kinect v1 (1414/1473).
+# 2. Creates persistent /dev/kerfus_mcu and /dev/kerfus_lidar symlinks so
+#    hardware.launch.py (sensor_type:=auto) auto-detects whichever sensor is mounted!
 #
 # Install on Raspberry Pi 4:
 #   sudo cp 99-kerfus-usb.rules /etc/udev/rules.d/
 #   sudo udevadm control --reload-rules
 #   sudo udevadm trigger
-#   ls -l /dev/kerfus_lidar /dev/kerfus_mcu
-#
-# Inspect your plugged-in devices to check VID/PID, serial, or USB port path:
-#   udevadm info -a -n /dev/ttyUSB0 | grep -E 'idVendor|idProduct|serial|KERNELS'
-#   udevadm info -a -n /dev/ttyUSB1 | grep -E 'idVendor|idProduct|serial|KERNELS'
+#   ls -l /dev/kerfus_mcu /dev/kerfus_lidar 2>/dev/null
 # =============================================================================
 
 # -----------------------------------------------------------------------------
-# OPTION A (Default): RPLIDAR A1M8 (CP2102 10c4:ea60) + ESP32 DevKit (CH340 1a86:7523)
+# 1. Microsoft Xbox 360 Kinect v1 (Model 1414 & 1473) — libfreenect permissions
 # -----------------------------------------------------------------------------
-# Use this out of the box if your ESP32 uses a WCH CH340/CH341 USB-UART bridge
-# and your RPLIDAR A1M8 uses its standard Silicon Labs CP2102 USB-UART bridge.
+SUBSYSTEM=="usb", ATTR{idVendor}=="045e", ATTR{idProduct}=="02ae", MODE="0666", GROUP="plugdev"
+SUBSYSTEM=="usb", ATTR{idVendor}=="045e", ATTR{idProduct}=="02b0", MODE="0666", GROUP="plugdev"
+SUBSYSTEM=="usb", ATTR{idVendor}=="045e", ATTR{idProduct}=="02ad", MODE="0666", GROUP="plugdev"
+SUBSYSTEM=="usb", ATTR{idVendor}=="045e", ATTR{idProduct}=="02bf", MODE="0666", GROUP="plugdev"
+SUBSYSTEM=="usb", ATTR{idVendor}=="045e", ATTR{idProduct}=="02c2", MODE="0666", GROUP="plugdev"
+SUBSYSTEM=="usb", ATTR{idVendor}=="045e", ATTR{idProduct}=="02be", MODE="0666", GROUP="plugdev"
+
+# -----------------------------------------------------------------------------
+# 2. OPTION A (Default): RPLIDAR A1M8 (CP2102 10c4:ea60) + ESP32 (CH340 1a86:7523)
+# -----------------------------------------------------------------------------
+# Works seamlessly when hot-swapping between Xbox 360 Kinect and RPLIDAR A1M8!
+# Plugging in RPLIDAR creates /dev/kerfus_lidar (auto-detected by hardware.launch.py).
 
 SUBSYSTEM=="tty", ATTRS{idVendor}=="10c4", ATTRS{idProduct}=="ea60", \
     MODE="0666", GROUP="dialout", ENV{ID_MM_DEVICE_IGNORE}="1", \
@@ -30,28 +37,10 @@ SUBSYSTEM=="tty", ATTRS{idVendor}=="1a86", ATTRS{idProduct}=="7523", \
     SYMLINK+="kerfus_mcu"
 
 # -----------------------------------------------------------------------------
-# OPTION B: Both RPLIDAR A1M8 AND ESP32 DevKit use Silicon Labs CP2102 (10c4:ea60)
+# 3. OPTION B: Both RPLIDAR A1M8 AND ESP32 DevKit use Silicon Labs CP2102 (10c4:ea60)
 # -----------------------------------------------------------------------------
-# Many DOIT ESP32 DevKit V1 boards also use CP2102 (10c4:ea60). In that case,
-# COMMENT OUT Option A above and UNCOMMENT EITHER B1 (by USB serial number)
-# OR B2 (by fixed Raspberry Pi 4 physical USB port).
-
-# --- Option B1: Match by unique CP2102 USB serial number (ATTRS{serial}) ---
-# Find serials with: udevadm info -a -n /dev/ttyUSB0 | grep -m1 'ATTRS{serial}'
-#
-# SUBSYSTEM=="tty", ATTRS{idVendor}=="10c4", ATTRS{idProduct}=="ea60", \
-#     ATTRS{serial}=="REPLACE_WITH_RPLIDAR_SERIAL", \
-#     MODE="0666", GROUP="dialout", ENV{ID_MM_DEVICE_IGNORE}="1", \
-#     SYMLINK+="kerfus_lidar"
-#
-# SUBSYSTEM=="tty", ATTRS{idVendor}=="10c4", ATTRS{idProduct}=="ea60", \
-#     ATTRS{serial}=="REPLACE_WITH_ESP32_SERIAL", \
-#     MODE="0666", GROUP="dialout", ENV{ID_MM_DEVICE_IGNORE}="1", \
-#     SYMLINK+="kerfus_mcu"
-
-# --- Option B2: Match by fixed Raspberry Pi 4 USB port path (KERNELS) ---
-# Works even if two CP2102 clones share the same default serial "0001".
-# Find each port's KERNELS (e.g. "1-1.3", "1-1.4") with:
+# If your ESP32 board also uses CP2102, comment out the generic 10c4:ea60 rule
+# above and pin each device to a fixed Raspberry Pi 4 USB port (KERNELS):
 #   udevadm info -a -n /dev/ttyUSB0 | grep 'KERNELS=="1-'
 #
 # SUBSYSTEM=="tty", ATTRS{idVendor}=="10c4", ATTRS{idProduct}=="ea60", \

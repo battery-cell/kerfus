@@ -24,13 +24,14 @@ import math
 import subprocess
 import time
 
-from geometry_msgs.msg import Point, PoseStamped
+from geometry_msgs.msg import Point, PoseStamped, Twist
 from nav2_msgs.action import NavigateToPose
 from nav_msgs.msg import OccupancyGrid
 import rclpy
 from rclpy.action import ActionClient
 from rclpy.node import Node
 from rclpy.qos import DurabilityPolicy, QoSProfile, ReliabilityPolicy
+from sensor_msgs.msg import LaserScan
 from tf2_ros import Buffer, TransformException, TransformListener
 from visualization_msgs.msg import Marker, MarkerArray
 
@@ -47,7 +48,7 @@ class FrontierExplorer(Node):
 
         # --- Parameters ---
         self.declare_parameter('min_frontier_size', 6)
-        self.declare_parameter('clearance_m', 0.25)
+        self.declare_parameter('clearance_m', 0.30)
         self.declare_parameter('min_goal_distance_m', 0.40)
         self.declare_parameter('blacklist_radius_m', 0.55)
         self.declare_parameter('goal_timeout_sec', 45.0)
@@ -56,6 +57,8 @@ class FrontierExplorer(Node):
         self.declare_parameter('auto_save_map_path', '')
         self.declare_parameter('robot_frame', 'base_footprint')
         self.declare_parameter('map_frame', 'map')
+        self.declare_parameter('initial_spin_speed', 0.0)
+        self.declare_parameter('initial_spin_duration_sec', 21.0)
 
         self.min_frontier_size = int(self.get_parameter('min_frontier_size').value)
         self.clearance_m = float(self.get_parameter('clearance_m').value)
@@ -67,6 +70,8 @@ class FrontierExplorer(Node):
         self.auto_save_map_path = str(self.get_parameter('auto_save_map_path').value)
         self.robot_frame = str(self.get_parameter('robot_frame').value)
         self.map_frame = str(self.get_parameter('map_frame').value)
+        self.initial_spin_speed = float(self.get_parameter('initial_spin_speed').value)
+        self.initial_spin_duration = float(self.get_parameter('initial_spin_duration_sec').value)
 
         # --- ROS Subscriptions, Publishers, TF & Nav2 Action Client ---
         # TRANSIENT_LOCAL ensures we immediately receive the latest latched SLAM map.
@@ -76,7 +81,14 @@ class FrontierExplorer(Node):
             durability=DurabilityPolicy.TRANSIENT_LOCAL,
         )
         self.map_sub = self.create_subscription(OccupancyGrid, '/map', self._map_cb, map_qos)
+        scan_qos = QoSProfile(
+            depth=5,
+            reliability=ReliabilityPolicy.BEST_EFFORT,
+            durability=DurabilityPolicy.VOLATILE,
+        )
+        self.scan_sub = self.create_subscription(LaserScan, '/scan', self._scan_cb, scan_qos)
         self.marker_pub = self.create_publisher(MarkerArray, '/kerfus/frontiers', 10)
+        self.cmd_vel_pub = self.create_publisher(Twist, '/cmd_vel', 10)
 
         self.tf_buffer = Buffer()
         self.tf_listener = TransformListener(self.tf_buffer, self)
@@ -84,15 +96,80 @@ class FrontierExplorer(Node):
 
         # --- Exploration State ---
         self.latest_map = None
+        self.front_clearance_m = 0.0
         self.active_goal_handle = None
         self.active_target = None
         self.goal_start_wall = 0.0
         self.blacklist = []
         self.done = False
         self.no_frontier_streak = 0
+        self.initial_spin_done = abs(self.initial_spin_speed) < 1e-3 or self.initial_spin_duration <= 0.0
+        self.initial_spin_start_sec = None
 
+        self.spin_timer = (
+            self.create_timer(0.1, self._initial_spin_tick)
+            if not self.initial_spin_done
+            else None
+        )
         self.timer = self.create_timer(1.5, self._tick)
         self.get_logger().info('FrontierExplorer initialized — waiting for /map and Nav2...')
+
+    def _now_sec(self) -> float:
+        return self.get_clock().now().nanoseconds * 1e-9
+
+    def _scan_cb(self, msg: LaserScan):
+        """Track minimum valid front obstacle distance for safe startup nudging."""
+        valid = [
+            r for r in msg.ranges
+            if math.isfinite(r) and msg.range_min <= r <= msg.range_max
+        ]
+        self.front_clearance_m = min(valid) if valid else msg.range_max
+
+    def _initial_spin_tick(self):
+        """Perform a gentle safety-checked startup nudge + 360° scan for narrow-FOV sensors.
+
+        With a forward-only 58° Kinect, the robot spawns just behind the left edge of the
+        initial /map wedge. Creeping 25 cm forward into confirmed-free space (if clear)
+        and completing a gentle 360° scan puts the robot cleanly inside global_costmap
+        before Nav2 begins planning frontier goals.
+        """
+        if self.initial_spin_done:
+            return
+        if self.latest_map is None:
+            return
+
+        now_sec = self._now_sec()
+        if now_sec <= 0.0:
+            return
+
+        if self.initial_spin_start_sec is None:
+            self.initial_spin_start_sec = now_sec
+            self.get_logger().info(
+                f'Performing initial narrow-FOV startup scan ({self.initial_spin_duration:.1f} s '
+                f'@ {self.initial_spin_speed:.2f} rad/s)...'
+            )
+
+        elapsed = now_sec - self.initial_spin_start_sec
+        cmd = Twist()
+        if elapsed < 2.2:
+            # Phase 1: move ~0.25 m forward into confirmed-free space so robot enters /map bounds
+            if self.front_clearance_m >= 0.80:
+                cmd.linear.x = 0.12
+            else:
+                cmd.angular.z = self.initial_spin_speed
+            self.cmd_vel_pub.publish(cmd)
+        elif elapsed < self.initial_spin_duration:
+            # Phase 2: gentle 360° scan with slight arc when clear so slam_toolbox updates smoothly
+            cmd.angular.z = self.initial_spin_speed
+            if self.front_clearance_m >= 0.90:
+                cmd.linear.x = 0.03
+            self.cmd_vel_pub.publish(cmd)
+        else:
+            self.cmd_vel_pub.publish(cmd)  # Stop cleanly
+            self.initial_spin_done = True
+            if self.spin_timer is not None:
+                self.spin_timer.cancel()
+            self.get_logger().info('Initial 360° scan complete — starting autonomous frontier exploration.')
 
     # --- Map & TF Helpers ---
 
@@ -279,7 +356,7 @@ class FrontierExplorer(Node):
 
     def _tick(self):
         """Monitor active goal timeouts or select and dispatch the next best frontier."""
-        if self.done:
+        if self.done or not self.initial_spin_done:
             return
 
         if self.latest_map is None:

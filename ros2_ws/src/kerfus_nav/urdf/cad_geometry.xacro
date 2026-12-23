@@ -21,10 +21,23 @@
   <xacro:property name="caster_z_in_base" value="-0.0063"/>
   <xacro:property name="caster_mass" value="0.05"/>
 
+  <xacro:property name="cad_sensor_type" value="kinect"/>
+  <xacro:property name="has_kinect_mount" value="true"/>
+  <xacro:property name="has_lidar_mount" value="false"/>
+
   <xacro:property name="lidar_x" value="0.0131"/>
   <xacro:property name="lidar_y" value="0.0000"/>
   <xacro:property name="lidar_z" value="0.1260"/>
   <xacro:property name="lidar_mass" value="0.17"/>
+
+  <xacro:property name="kinect_x" value="0.0240"/>
+  <xacro:property name="kinect_y" value="0.0000"/>
+  <xacro:property name="kinect_z" value="0.1111"/>
+  <xacro:property name="kinect_lens_x_offset" value="0.0320"/>
+  <xacro:property name="kinect_length" value="0.0640"/>
+  <xacro:property name="kinect_width" value="0.2800"/>
+  <xacro:property name="kinect_height" value="0.0380"/>
+  <xacro:property name="kinect_mass" value="0.52"/>
 
   <xacro:macro name="kerfus_chassis_collision">
     <collision name="chassis_collision">

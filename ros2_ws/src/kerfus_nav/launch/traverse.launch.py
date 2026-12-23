@@ -1,76 +1,45 @@
 """Launch localized navigation, autonomous patrol, and voice control on a saved map.
 
-How this script works:
-  Loads an existing 2D occupancy map (required ``map`` argument) and brings up
-  the robot base, Nav2 localization/navigation, optional voice-controlled room
-  navigation, autonomous area patrol, and optional GUIs in a staged sequence:
-    - t = 0.0 s: Robot base — switches between Gazebo (``sim.launch.py`` when
-      ``use_sim:=true``) and real RPi4 drivers (``hardware.launch.py`` when
-      ``use_sim:=false``) — plus ``map_editor`` (if enabled) and RViz2.
-    - t = 4.0 s: Nav2 ``bringup_launch.py`` with ``slam:=False`` (AMCL
-      localization + map server + planners/controllers), waiting for robot TFs
-      and ``/scan`` to come online.
-    - t = 8.0 s: ``voice_navigator`` (if ``voice_control:=true``), waiting for
-      Nav2 action servers and costmaps to finish activating.
-    - t = 10.0 s: ``area_traverser`` (if ``auto_patrol:=true``), starting last
-      so AMCL, Nav2, and voice control are ready before patrol waypoints begin.
-
-  In hardware mode (``use_sim:=false``), ``use_lidar_odom`` and
-  ``lidar_odom_freq`` are forwarded to ``hardware.launch.py`` to choose between
-  ``rf2o_laser_odometry`` and wheel odometry.
-
-Launch arguments:
-  map                 (Required) Full path to the saved map ``.yaml`` file.
-  zones_file          Optional semantic zones ``.zones.yaml`` (blank auto-detects ``<map>.zones.yaml``).
-  use_sim             Use Gazebo simulation (``true``) or real RPi4 hardware (``false``).
-  use_lidar_odom      Use ``rf2o_laser_odometry`` on ``/scan`` in hardware mode (default: ``true``).
-  lidar_odom_freq     ``rf2o_laser_odometry`` update rate in Hz (default: ``10.0``).
-  cad_file            Optional .FCStd or .step assembly to import before launching.
-  headless            Run Gazebo without GUI (default: ``false``).
-  rviz                Launch RViz2 visualization (default: ``true``).
-  auto_patrol         Autonomously traverse coverage/custom waypoints (default: ``true``).
-  loop_patrol         Continuously loop the traversal tour (default: ``true``).
-  waypoints_file      Optional custom waypoints YAML (blank generates an auto coverage tour).
-  waypoint_spacing_m  Spacing between auto-generated coverage waypoints in meters (default: ``1.6``).
-  voice_control       Launch ``voice_navigator`` for spoken/semantic room goals (default: ``true``).
-  voice_backend       Speech-to-text backend (``auto``, ``vosk``, ``faster_whisper``, ``whisper``, ``google``, ``sphinx``, ``none``).
-  vosk_model_path     Optional path to an unpacked Vosk model directory.
-  whisper_model       Whisper model size (default: ``tiny.en``).
-  wake_word           Optional wake word required before spoken commands.
-  enable_microphone   Enable live microphone capture (default: ``true``).
-  enable_tts          Enable spoken confirmation feedback (default: ``true``).
-  map_editor          Also launch the interactive PyQt5 semantic map editor (default: ``false``).
-  world               Gazebo world file path (simulation mode).
-  nav2_params_file    Nav2 parameters YAML path.
+Supports interchangeable Xbox 360 Kinect v1 and RPLIDAR A1M8 sensors:
+  - ``sensor_type:=auto`` (default) auto-detects the plugged-in USB sensor in
+    hardware mode (or reads ``cad_metadata.yaml`` in simulation).
+  - When ``nav2_params_file`` is left blank, automatically picks the matching
+    ``nav2_params_kinect.yaml`` or ``nav2_params_lidar.yaml`` profile (correct
+    footprint width and AMCL/costmap sensor range limits!).
 """
 
 import os
 
 from ament_index_python.packages import get_package_share_directory
 from launch import LaunchDescription
-from launch.actions import DeclareLaunchArgument, IncludeLaunchDescription, TimerAction
-from launch.conditions import IfCondition, UnlessCondition
+from launch.actions import DeclareLaunchArgument, IncludeLaunchDescription, OpaqueFunction, TimerAction
+from launch.conditions import IfCondition
 from launch.launch_description_sources import PythonLaunchDescriptionSource
 from launch.substitutions import LaunchConfiguration
 from launch_ros.actions import Node
 from launch_ros.parameter_descriptions import ParameterValue
 
 from kerfus_nav.gl_compat import gl_fallback_launch_actions
+from kerfus_nav.sensor_detect import resolve_sensor_config_paths, resolve_sensor_type
 
 
-def generate_launch_description():
-    """Build the localized traversal and voice-navigation launch description."""
-    # --- Package Paths and Launch Configurations ---
+def _setup_traverse(context, *args, **kwargs):
     pkg_share = get_package_share_directory('kerfus_nav')
     nav2_share = get_package_share_directory('nav2_bringup')
-
-    default_world = os.path.join(pkg_share, 'worlds', 'kerfus_arena.world')
-    default_nav2_params = os.path.join(pkg_share, 'config', 'nav2_params.yaml')
     rviz_config = os.path.join(pkg_share, 'rviz', 'kerfus_nav.rviz')
+
+    use_sim_str = LaunchConfiguration('use_sim').perform(context).strip().lower()
+    use_sim_bool = use_sim_str in ('true', '1', 'yes')
+    req_sensor = LaunchConfiguration('sensor_type').perform(context)
+    sensor_type = resolve_sensor_type(pkg_share, req_sensor, probe_usb=(not use_sim_bool))
+
+    auto_nav2, _ = resolve_sensor_config_paths(pkg_share, sensor_type)
+    nav2_params = LaunchConfiguration('nav2_params_file').perform(context).strip() or auto_nav2
 
     use_sim = LaunchConfiguration('use_sim')
     use_lidar_odom = LaunchConfiguration('use_lidar_odom')
     lidar_odom_freq = LaunchConfiguration('lidar_odom_freq')
+    kinect_flip_180 = LaunchConfiguration('kinect_flip_180')
     cad_file = LaunchConfiguration('cad_file')
     headless = LaunchConfiguration('headless')
     rviz = LaunchConfiguration('rviz')
@@ -89,123 +58,144 @@ def generate_launch_description():
     enable_tts = LaunchConfiguration('enable_tts')
     map_editor = LaunchConfiguration('map_editor')
     world = LaunchConfiguration('world')
-    nav2_params = LaunchConfiguration('nav2_params_file')
 
-    # --- Robot Base (Simulation vs. Hardware) ---
-    # Exactly one of sim_launch or hw_launch runs based on use_sim.
-    sim_launch = IncludeLaunchDescription(
-        PythonLaunchDescriptionSource(os.path.join(pkg_share, 'launch', 'sim.launch.py')),
-        condition=IfCondition(use_sim),
-        launch_arguments={
-            'world': world,
-            'headless': headless,
-            'cad_file': cad_file,
-        }.items(),
-    )
+    actions = []
 
-    hw_launch = IncludeLaunchDescription(
-        PythonLaunchDescriptionSource(os.path.join(pkg_share, 'launch', 'hardware.launch.py')),
-        condition=UnlessCondition(use_sim),
-        launch_arguments={
-            'cad_file': cad_file,
-            'use_lidar_odom': use_lidar_odom,
-            'lidar_odom_freq': lidar_odom_freq,
-        }.items(),
-    )
-
-    # --- Staged Nav2 Localization, Voice Control, and Patrol ---
-    # Wait 4.0 s so Gazebo/hardware TFs and /scan are ready before AMCL & Nav2 start.
-    nav2_bringup = TimerAction(
-        period=4.0,
-        actions=[
+    if use_sim_bool:
+        actions.append(
             IncludeLaunchDescription(
-                PythonLaunchDescriptionSource(
-                    os.path.join(nav2_share, 'launch', 'bringup_launch.py')
-                ),
+                PythonLaunchDescriptionSource(os.path.join(pkg_share, 'launch', 'sim.launch.py')),
                 launch_arguments={
-                    'slam': 'False',
-                    'map': map_yaml,
-                    'use_sim_time': use_sim,
-                    'params_file': nav2_params,
-                    'autostart': 'true',
+                    'world': world,
+                    'headless': headless,
+                    'cad_file': cad_file,
+                    'sensor_type': sensor_type,
                 }.items(),
             )
-        ],
-    )
-
-    # Wait 10.0 s so Nav2, AMCL, and voice_navigator are fully active before patrol begins.
-    traverser_node = TimerAction(
-        period=10.0,
-        actions=[
-            Node(
-                package='kerfus_nav',
-                executable='area_traverser',
-                name='area_traverser',
-                output='screen',
-                condition=IfCondition(auto_patrol),
-                parameters=[{
-                    'use_sim_time': ParameterValue(use_sim, value_type=bool),
-                    'waypoints_file': ParameterValue(waypoints_file, value_type=str),
-                    'zones_file': ParameterValue(zones_file, value_type=str),
-                    'map_file': ParameterValue(map_yaml, value_type=str),
-                    'waypoint_spacing_m': ParameterValue(waypoint_spacing, value_type=float),
-                    'loop_patrol': ParameterValue(loop_patrol, value_type=bool),
-                }],
+        )
+    else:
+        actions.append(
+            IncludeLaunchDescription(
+                PythonLaunchDescriptionSource(os.path.join(pkg_share, 'launch', 'hardware.launch.py')),
+                launch_arguments={
+                    'cad_file': cad_file,
+                    'sensor_type': sensor_type,
+                    'kinect_flip_180': kinect_flip_180,
+                    'use_lidar_odom': use_lidar_odom,
+                    'lidar_odom_freq': lidar_odom_freq,
+                }.items(),
             )
-        ],
+        )
+
+    actions.append(
+        TimerAction(
+            period=4.0,
+            actions=[
+                IncludeLaunchDescription(
+                    PythonLaunchDescriptionSource(
+                        os.path.join(nav2_share, 'launch', 'bringup_launch.py')
+                    ),
+                    launch_arguments={
+                        'slam': 'False',
+                        'map': map_yaml,
+                        'use_sim_time': use_sim,
+                        'params_file': nav2_params,
+                        'autostart': 'true',
+                    }.items(),
+                )
+            ],
+        )
     )
 
-    # Wait 8.0 s so Nav2 action servers are available when voice_navigator starts listening.
-    voice_nav_node = TimerAction(
-        period=8.0,
-        actions=[
-            Node(
-                package='kerfus_nav',
-                executable='voice_navigator',
-                name='voice_navigator',
-                output='screen',
-                condition=IfCondition(voice_control),
-                parameters=[{
-                    'use_sim_time': ParameterValue(use_sim, value_type=bool),
-                    'zones_file': ParameterValue(zones_file, value_type=str),
-                    'map_file': ParameterValue(map_yaml, value_type=str),
-                    'voice_backend': ParameterValue(voice_backend, value_type=str),
-                    'vosk_model_path': ParameterValue(vosk_model_path, value_type=str),
-                    'whisper_model': ParameterValue(whisper_model, value_type=str),
-                    'wake_word': ParameterValue(wake_word, value_type=str),
-                    'enable_microphone': ParameterValue(enable_microphone, value_type=bool),
-                    'enable_tts': ParameterValue(enable_tts, value_type=bool),
-                }],
-            )
-        ],
+    traverser_clearance = 0.55 if sensor_type == 'kinect' else 0.42
+    actions.append(
+        TimerAction(
+            period=10.0,
+            actions=[
+                Node(
+                    package='kerfus_nav',
+                    executable='area_traverser',
+                    name='area_traverser',
+                    output='screen',
+                    condition=IfCondition(auto_patrol),
+                    parameters=[{
+                        'use_sim_time': ParameterValue(use_sim, value_type=bool),
+                        'waypoints_file': ParameterValue(waypoints_file, value_type=str),
+                        'zones_file': ParameterValue(zones_file, value_type=str),
+                        'map_file': ParameterValue(map_yaml, value_type=str),
+                        'waypoint_spacing_m': ParameterValue(waypoint_spacing, value_type=float),
+                        'clearance_m': traverser_clearance,
+                        'loop_patrol': ParameterValue(loop_patrol, value_type=bool),
+                    }],
+                )
+            ],
+        )
     )
 
-    # --- Optional GUIs (Map Editor and RViz2) ---
-    map_editor_node = Node(
-        package='kerfus_nav',
-        executable='map_editor',
-        name='map_editor',
-        arguments=[map_yaml],
-        condition=IfCondition(map_editor),
-        output='screen',
+    actions.append(
+        TimerAction(
+            period=8.0,
+            actions=[
+                Node(
+                    package='kerfus_nav',
+                    executable='voice_navigator',
+                    name='voice_navigator',
+                    output='screen',
+                    condition=IfCondition(voice_control),
+                    parameters=[{
+                        'use_sim_time': ParameterValue(use_sim, value_type=bool),
+                        'zones_file': ParameterValue(zones_file, value_type=str),
+                        'map_file': ParameterValue(map_yaml, value_type=str),
+                        'voice_backend': ParameterValue(voice_backend, value_type=str),
+                        'vosk_model_path': ParameterValue(vosk_model_path, value_type=str),
+                        'whisper_model': ParameterValue(whisper_model, value_type=str),
+                        'wake_word': ParameterValue(wake_word, value_type=str),
+                        'enable_microphone': ParameterValue(enable_microphone, value_type=bool),
+                        'enable_tts': ParameterValue(enable_tts, value_type=bool),
+                    }],
+                )
+            ],
+        )
     )
 
-    rviz_node = Node(
-        package='rviz2',
-        executable='rviz2',
-        name='rviz2',
-        arguments=['-d', rviz_config],
-        parameters=[{'use_sim_time': ParameterValue(use_sim, value_type=bool)}],
-        condition=IfCondition(rviz),
-        output='screen',
+    actions.append(
+        Node(
+            package='kerfus_nav',
+            executable='map_editor',
+            name='map_editor',
+            arguments=[map_yaml],
+            condition=IfCondition(map_editor),
+            output='screen',
+        )
     )
 
-    # --- Launch Arguments and Action List ---
+    actions.append(
+        Node(
+            package='rviz2',
+            executable='rviz2',
+            name='rviz2',
+            arguments=['-d', rviz_config],
+            parameters=[{'use_sim_time': ParameterValue(use_sim, value_type=bool)}],
+            condition=IfCondition(rviz),
+            output='screen',
+        )
+    )
+
+    return actions
+
+
+def generate_launch_description():
+    """Build the localized traversal and voice-navigation launch description."""
+    pkg_share = get_package_share_directory('kerfus_nav')
+    default_world = os.path.join(pkg_share, 'worlds', 'kerfus_arena.world')
+
     return LaunchDescription([
         *gl_fallback_launch_actions(),
         DeclareLaunchArgument('map', description='Full path to saved map .yaml file'),
         DeclareLaunchArgument('zones_file', default_value='', description='Optional semantic areas .zones.yaml (blank = auto-detect <map>.zones.yaml)'),
         DeclareLaunchArgument('use_sim', default_value='true', description='Use Gazebo simulation (false for real RPi4)'),
+        DeclareLaunchArgument('sensor_type', default_value='auto', description='Primary sensor: auto (USB detect on HW / CAD metadata in sim), kinect, or lidar'),
+        DeclareLaunchArgument('kinect_flip_180', default_value='true', description='Rotate Kinect RGB & depth images 180° for upside-down sensor mounting (hardware mode)'),
         DeclareLaunchArgument('use_lidar_odom', default_value='true', description='Use rf2o_laser_odometry on /scan instead of wheel odometry (hardware mode)'),
         DeclareLaunchArgument('lidar_odom_freq', default_value='10.0', description='rf2o_laser_odometry update frequency in Hz (match /scan rate)'),
         DeclareLaunchArgument('cad_file', default_value='', description='Optional FreeCAD (.FCStd) or .step assembly to import before launching'),
@@ -224,12 +214,6 @@ def generate_launch_description():
         DeclareLaunchArgument('enable_tts', default_value='true', description='Enable spoken confirmation feedback'),
         DeclareLaunchArgument('map_editor', default_value='false', description='Also launch the interactive PyQt5 semantic map editor'),
         DeclareLaunchArgument('world', default_value=default_world, description='Gazebo world file'),
-        DeclareLaunchArgument('nav2_params_file', default_value=default_nav2_params, description='Nav2 parameters YAML'),
-        sim_launch,
-        hw_launch,
-        nav2_bringup,
-        traverser_node,
-        voice_nav_node,
-        map_editor_node,
-        rviz_node,
+        DeclareLaunchArgument('nav2_params_file', default_value='', description='Optional Nav2 YAML override (blank = auto-select kinect or lidar profile)'),
+        OpaqueFunction(function=_setup_traverse),
     ])

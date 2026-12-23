@@ -117,6 +117,7 @@ class AreaTraverser(Node):
         self.next_dispatch_wall = 0.0
         self.finished = False
         self.paused = False
+        self._self_canceled = False
         self.active_zone_polygon = None
         self.active_zone_fallback_goal = None
 
@@ -148,6 +149,7 @@ class AreaTraverser(Node):
             self.paused = True
             if self.active_goal_handle is not None:
                 try:
+                    self._self_canceled = True
                     self.active_goal_handle.cancel_goal_async()
                 except Exception:
                     pass
@@ -183,6 +185,7 @@ class AreaTraverser(Node):
             return
         if self.active_goal_handle is not None:
             try:
+                self._self_canceled = True
                 self.active_goal_handle.cancel_goal_async()
             except Exception:
                 pass
@@ -436,6 +439,7 @@ class AreaTraverser(Node):
                 self.get_logger().warn(
                     f'Waypoint {self.current_idx + 1}/{len(self.waypoints)} timed out — skipping.'
                 )
+                self._self_canceled = True
                 self.active_goal_handle.cancel_goal_async()
                 self.active_goal_handle = None
                 self._advance_waypoint()
@@ -459,6 +463,7 @@ class AreaTraverser(Node):
         goal.pose.pose.orientation.z = math.sin(yaw / 2.0)
         goal.pose.pose.orientation.w = math.cos(yaw / 2.0)
 
+        self._self_canceled = False
         self.goal_start_wall = time.monotonic()
         self._publish_markers()
         self.get_logger().info(
@@ -504,7 +509,11 @@ class AreaTraverser(Node):
             self.next_dispatch_wall = max(self.next_dispatch_wall, time.monotonic() + self.pause_sec)
             self._advance_waypoint()
         elif status == 5:
-            # Do not advance on cancel: yield 25 s for the operator, then retry this waypoint.
+            if self._self_canceled:
+                # We initiated the cancel (timeout, pause, or zone switch) — do not stall patrol.
+                self._self_canceled = False
+                return
+            # Do not advance on external cancel: yield 25 s for the operator, then retry this waypoint.
             self.get_logger().info(
                 'Waypoint preempted/canceled (manual override) — pausing patrol for 25 seconds.'
             )

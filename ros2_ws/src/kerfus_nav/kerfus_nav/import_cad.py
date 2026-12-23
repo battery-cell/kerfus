@@ -102,15 +102,24 @@ def slugify(text: str) -> str:
 def classify_role(label: str) -> str:
     """Classify a CAD component into a robot role using its English/Polish label.
 
-    Returns one of: 'wheel', 'lidar', 'chassis', 'helper_plate', or 'extra'.
+    Returns one of: 'wheel', 'kinect_mount', 'lidar_mount', 'kinect', 'lidar',
+    'chassis', 'helper_plate', or 'extra'.
     """
     low = label.lower()
     if re.search(r'(wheel|kolo|koło|tire|tyre)', low):
         return 'wheel'
-    if re.search(r'(lidar|rplidar|laser|hokuyo|ydlidar|scanner)', low):
-        return 'lidar'
+    if re.search(r'(kinect.*(cradle|mount|plate|bracket|adapter)|(cradle|mount|plate|bracket|adapter).*kinect)', low):
+        return 'kinect_mount'
+    if re.search(r'((lidar|rplidar).*(quickmount|cradle|mount|plate|bracket|adapter)|(quickmount|cradle|mount|plate|bracket|adapter).*(lidar|rplidar))', low):
+        return 'lidar_mount'
+    if re.search(r'(cradle|bracket|adapter)', low):
+        return 'extra'
     if re.search(r'(^body$|corpus|chassis|main_frame|base_plate|podwozie|rama)', low):
         return 'chassis'
+    if re.search(r'(kinect|rgbd|depth_cam|xbox.*cam)', low):
+        return 'kinect'
+    if re.search(r'(lidar|rplidar|laser|hokuyo|ydlidar|scanner)', low):
+        return 'lidar'
     if re.search(r'(motor_plate)', low):
         return 'helper_plate'
     return 'extra'
@@ -119,14 +128,16 @@ def classify_role(label: str) -> str:
 def guess_material(label: str) -> tuple:
     """Guess a visual color pair ``(urdf_material_name, gazebo_material_name)`` from a part label."""
     low = label.lower()
+    if re.search(r'(cradle|plate|bracket|mount|connector)', low):
+        return 'kerfus_silver', 'Gazebo/Grey'
+    if re.search(r'(kinect|camera|rgbd)', low):
+        return 'kerfus_dark', 'Gazebo/DarkGrey'
     if re.search(r'(motor|getriebe|gear|servo)', low):
         return 'kerfus_metal', 'Gazebo/Grey'
     if re.search(r'(screen|display|face|visor)', low):
         return 'kerfus_dark', 'Gazebo/Black'
     if re.search(r'(raspberry|rpi|pcb|board|arduino|esp32)', low):
         return 'kerfus_pcb', 'Gazebo/Green'
-    if re.search(r'(plate|bracket|mount|connector)', low):
-        return 'kerfus_silver', 'Gazebo/Grey'
     if re.search(r'(lidar|laser)', low):
         return 'kerfus_accent', 'Gazebo/Blue'
     return 'kerfus_white', 'Gazebo/White'
@@ -537,10 +548,13 @@ def import_assembly(
     if unit_scale is None:
         unit_scale = 0.001 if overall_bb.DiagonalLength > 5.0 else 1.0
 
-    # Classify components into semantic roles (chassis, wheels, lidar, extras)
+    # Classify components into semantic roles (chassis, wheels, swappable sensors/mounts, extras)
     chassis_comps = []
     wheel_comps = []
+    kinect_comps = []
+    kinect_mount_comps = []
     lidar_comps = []
+    lidar_mount_comps = []
     extra_comps = []
     motor_comps = []
 
@@ -553,8 +567,14 @@ def import_assembly(
             chassis_comps.append(c)
         elif c['role'] == 'wheel':
             wheel_comps.append(c)
+        elif c['role'] == 'kinect':
+            kinect_comps.append(c)
+        elif c['role'] == 'kinect_mount':
+            kinect_mount_comps.append(c)
         elif c['role'] == 'lidar':
             lidar_comps.append(c)
+        elif c['role'] == 'lidar_mount':
+            lidar_mount_comps.append(c)
         else:
             extra_comps.append(c)
             if re.search(r'(motor|getriebe)', c['label'].lower()):
@@ -629,7 +649,17 @@ def import_assembly(
     # Compute ground clearance so bottom of drive wheels touches Z = 0 in base_footprint
     base_z_offset = max(0.002, wheel_radius - wheel_z_in_base)
 
-    # 3. Export LiDAR mesh & compute optical scan plane position
+    # 3. Export primary depth/laser sensor meshes & swappable quick-mount trays
+    interchangeable_sensors = bool(kinect_comps and lidar_comps)
+    sensor_type = 'kinect' if kinect_comps else 'lidar'
+    available_sensors = []
+    if kinect_comps:
+        available_sensors.append('kinect')
+    if lidar_comps:
+        available_sensors.append('lidar')
+    if not available_sensors:
+        available_sensors = ['lidar']
+
     lidar_x = 0.0
     lidar_y = 0.0
     lidar_z = max(chassis_z_max + 0.035, 0.125)
@@ -654,6 +684,85 @@ def import_assembly(
             translate_m=(-lidar_x, -lidar_y, -lidar_z),
             linear_deflection=0.002,
         )
+
+    has_lidar_mount = bool(lidar_mount_comps)
+    lidar_mount_stl = os.path.join(meshes_dir, 'lidar_mount.stl')
+    if lidar_mount_comps:
+        lm_compound = (
+            lidar_mount_comps[0]['shape']
+            if len(lidar_mount_comps) == 1
+            else Part.makeCompound([c['shape'] for c in lidar_mount_comps])
+        )
+        write_stl(
+            lm_compound,
+            lidar_mount_stl,
+            scale=unit_scale,
+            linear_deflection=0.002,
+        )
+    elif os.path.isfile(lidar_mount_stl):
+        os.remove(lidar_mount_stl)
+
+    kinect_x = 0.024
+    kinect_y = 0.0
+    kinect_z = 0.111
+    kinect_lens_x_offset = 0.032
+    kinect_length = 0.064
+    kinect_width = 0.280
+    kinect_height = 0.038
+    if kinect_comps:
+        kinect_compound = (
+            kinect_comps[0]['shape']
+            if len(kinect_comps) == 1
+            else Part.makeCompound([c['shape'] for c in kinect_comps])
+        )
+        k_mesh_tmp = shape_to_scaled_mesh(kinect_compound, unit_scale, linear_deflection_m=0.002)
+        kbb = k_mesh_tmp.BoundBox
+        # Volume-weighted CenterOfMass.z keeps optical Z dead-center on the 38 mm bar
+        # regardless of whether the detached-base pivot stub points down or up (upside-down).
+        kinect_length = min(kbb.XLength, 0.064)
+        kinect_width = kbb.YLength
+        kinect_height = min(kbb.ZLength, 0.038)
+        kinect_x = kbb.XMax - kinect_length / 2.0
+        kinect_y = (kbb.YMin + kbb.YMax) / 2.0
+        if kinect_compound.Solids:
+            total_v = sum(s.Volume for s in kinect_compound.Solids)
+            kinect_z = (
+                sum(s.CenterOfMass.z * s.Volume for s in kinect_compound.Solids) / total_v * unit_scale
+                if total_v > 0
+                else (kbb.ZMin + kbb.ZMax) / 2.0
+            )
+        else:
+            kinect_z = (kbb.ZMin + kbb.ZMax) / 2.0
+        kinect_lens_x_offset = max(0.005, kbb.XMax - kinect_x)
+
+        write_stl(
+            kinect_compound,
+            os.path.join(meshes_dir, 'kinect.stl'),
+            scale=unit_scale,
+            translate_m=(-kinect_x, -kinect_y, -kinect_z),
+            linear_deflection=0.002,
+        )
+        if not lidar_comps:
+            lidar_x = kinect_x + kinect_lens_x_offset
+            lidar_y = kinect_y + 0.025
+            lidar_z = kinect_z
+
+    has_kinect_mount = bool(kinect_mount_comps)
+    kinect_mount_stl = os.path.join(meshes_dir, 'kinect_mount.stl')
+    if kinect_mount_comps:
+        km_compound = (
+            kinect_mount_comps[0]['shape']
+            if len(kinect_mount_comps) == 1
+            else Part.makeCompound([c['shape'] for c in kinect_mount_comps])
+        )
+        write_stl(
+            km_compound,
+            kinect_mount_stl,
+            scale=unit_scale,
+            linear_deflection=0.002,
+        )
+    elif os.path.isfile(kinect_mount_stl):
+        os.remove(kinect_mount_stl)
 
     # 4. Export all extra assembly sub-parts (motors, RPi 4, connector plate, upper body, etc.)
     extra_entries = []
@@ -681,9 +790,27 @@ def import_assembly(
             'bbox_m': [round(bb.XMin, 4), round(bb.XMax, 4), round(bb.YMin, 4), round(bb.YMax, 4), round(bb.ZMin, 4), round(bb.ZMax, 4)],
         })
 
-    # Compute full-assembly XY extent (+1 cm safety margin) for the Nav2 costmap footprint
-    total_half_x = max(chassis_length / 2.0, max((max(abs(e['bbox_m'][0]), abs(e['bbox_m'][1])) for e in extra_entries), default=0.0)) + 0.01
-    total_half_y = max(chassis_width / 2.0, wheel_separation / 2.0 + wheel_width / 2.0) + 0.01
+    # Compute per-sensor XY footprints (+1 cm safety margin) for Nav2 costmaps
+    def _max_abs_xy(comp_list):
+        hx = max((max(abs(c['shape'].BoundBox.XMin), abs(c['shape'].BoundBox.XMax)) * unit_scale for c in comp_list), default=0.0)
+        hy = max((max(abs(c['shape'].BoundBox.YMin), abs(c['shape'].BoundBox.YMax)) * unit_scale for c in comp_list), default=0.0)
+        return hx, hy
+
+    extra_hx = max((max(abs(e['bbox_m'][0]), abs(e['bbox_m'][1])) for e in extra_entries), default=0.0)
+    extra_hy = max((max(abs(e['bbox_m'][2]), abs(e['bbox_m'][3])) for e in extra_entries), default=0.0)
+    base_hx = max(chassis_length / 2.0, extra_hx)
+    base_hy = max(chassis_width / 2.0, wheel_separation / 2.0 + wheel_width / 2.0, extra_hy)
+
+    kinect_hx, kinect_hy = _max_abs_xy(kinect_comps + kinect_mount_comps)
+    lidar_hx, lidar_hy = _max_abs_xy(lidar_comps + lidar_mount_comps)
+
+    kinect_fp_hx = max(base_hx, kinect_hx) + 0.01
+    kinect_fp_hy = max(base_hy, kinect_hy) + 0.01
+    lidar_fp_hx = max(base_hx, lidar_hx) + 0.01
+    lidar_fp_hy = max(base_hy, lidar_hy) + 0.01
+
+    total_half_x = kinect_fp_hx if sensor_type == 'kinect' else lidar_fp_hx
+    total_half_y = kinect_fp_hy if sensor_type == 'kinect' else lidar_fp_hy
 
     # Caster geometry sized safely inside chassis length and 0.5 mm above ground
     caster_radius = min(0.011, max(0.005, min(wheel_radius * 0.36, base_z_offset * 0.5)))
@@ -770,10 +897,23 @@ def import_assembly(
   <xacro:property name="caster_z_in_base" value="{caster_z_in_base:.4f}"/>
   <xacro:property name="caster_mass" value="0.05"/>
 
+  <xacro:property name="cad_sensor_type" value="{sensor_type}"/>
+  <xacro:property name="has_kinect_mount" value="{'true' if has_kinect_mount else 'false'}"/>
+  <xacro:property name="has_lidar_mount" value="{'true' if has_lidar_mount else 'false'}"/>
+
   <xacro:property name="lidar_x" value="{lidar_x:.4f}"/>
   <xacro:property name="lidar_y" value="{lidar_y:.4f}"/>
   <xacro:property name="lidar_z" value="{lidar_z:.4f}"/>
   <xacro:property name="lidar_mass" value="0.17"/>
+
+  <xacro:property name="kinect_x" value="{kinect_x:.4f}"/>
+  <xacro:property name="kinect_y" value="{kinect_y:.4f}"/>
+  <xacro:property name="kinect_z" value="{kinect_z:.4f}"/>
+  <xacro:property name="kinect_lens_x_offset" value="{kinect_lens_x_offset:.4f}"/>
+  <xacro:property name="kinect_length" value="{kinect_length:.4f}"/>
+  <xacro:property name="kinect_width" value="{kinect_width:.4f}"/>
+  <xacro:property name="kinect_height" value="{kinect_height:.4f}"/>
+  <xacro:property name="kinect_mass" value="0.52"/>
 
   <xacro:macro name="kerfus_chassis_collision">
 {chassis_collision_xml}
@@ -788,10 +928,13 @@ def import_assembly(
     with open(os.path.join(urdf_dir, 'cad_geometry.xacro'), 'w', encoding='utf-8') as f:
         f.write(cad_xacro)
 
-    # 6. Write config/cad_metadata.yaml (read by hardware.launch.py for wheel kinematics)
+    # 6. Write config/cad_metadata.yaml (read by hardware.launch.py & sim.launch.py)
     metadata = {
         'source_cad': os.path.abspath(cad_path),
         'unit_scale_applied': unit_scale,
+        'sensor_type': sensor_type,
+        'interchangeable_sensors': interchangeable_sensors,
+        'available_sensors': available_sensors,
         'chassis': {
             'length_m': round(chassis_length, 4),
             'width_m': round(chassis_width, 4),
@@ -804,12 +947,23 @@ def import_assembly(
             'separation_m': round(wheel_separation, 4),
             'axle_z_in_base_m': round(wheel_z_in_base, 4),
         },
+        'kinect': {
+            'x_m': round(kinect_x, 4),
+            'y_m': round(kinect_y, 4),
+            'z_m': round(kinect_z, 4),
+            'lens_x_offset_m': round(kinect_lens_x_offset, 4),
+            'width_m': round(kinect_width, 4),
+        },
         'lidar': {
             'x_m': round(lidar_x, 4),
             'y_m': round(lidar_y, 4),
             'z_m': round(lidar_z, 4),
         },
         'nav2_footprint_half_extents_m': [round(total_half_x, 3), round(total_half_y, 3)],
+        'nav2_footprints': {
+            'kinect': [round(kinect_fp_hx, 3), round(kinect_fp_hy, 3)],
+            'lidar': [round(lidar_fp_hx, 3), round(lidar_fp_hy, 3)],
+        },
         'extra_parts': extra_entries,
     }
     with open(os.path.join(config_dir, 'cad_metadata.yaml'), 'w', encoding='utf-8') as f:
@@ -820,6 +974,16 @@ def import_assembly(
             os.path.join(config_dir, 'nav2_params.yaml'),
             total_half_x,
             total_half_y,
+        )
+        update_nav2_footprint(
+            os.path.join(config_dir, 'nav2_params_kinect.yaml'),
+            kinect_fp_hx,
+            kinect_fp_hy,
+        )
+        update_nav2_footprint(
+            os.path.join(config_dir, 'nav2_params_lidar.yaml'),
+            lidar_fp_hx,
+            lidar_fp_hy,
         )
 
     # Mirror newly created meshes/configs into installed share dir (and symlink-install
@@ -866,22 +1030,33 @@ def import_assembly(
                 'meshes/chassis.stl',
                 'meshes/wheel.stl',
                 'meshes/lidar.stl',
+                'meshes/lidar_mount.stl',
+                'meshes/kinect.stl',
+                'meshes/kinect_mount.stl',
                 'urdf/cad_geometry.xacro',
                 'config/cad_metadata.yaml',
                 'config/nav2_params.yaml',
+                'config/nav2_params_kinect.yaml',
+                'config/nav2_params_lidar.yaml',
             ):
                 src_p = os.path.join(pkg_root, rel)
                 dst_p = os.path.join(target_dir, rel)
                 if os.path.isfile(src_p) and os.path.realpath(src_p) != os.path.realpath(dst_p):
                     os.makedirs(os.path.dirname(dst_p), exist_ok=True)
                     shutil.copy2(src_p, dst_p)
+                elif not os.path.isfile(src_p) and (os.path.islink(dst_p) or os.path.isfile(dst_p)):
+                    os.unlink(dst_p)
         except Exception:
             pass
 
     print(f'[import_cad] Imported assembly: {cad_path}')
+    print(f'  Sensor : {sensor_type} (interchangeable={interchangeable_sensors}, available={available_sensors})')
     print(f'  Chassis: {chassis_length*1000:.1f} x {chassis_width*1000:.1f} x {chassis_height*1000:.1f} mm ({chassis_facets} facets)')
-    print(f'  Wheels:  r={wheel_radius*1000:.1f} mm, w={wheel_width*1000:.1f} mm, track={wheel_separation*1000:.1f} mm')
-    print(f'  LiDAR:   ({lidar_x*1000:.1f}, {lidar_y*1000:.1f}, {lidar_z*1000:.1f}) mm')
+    print(f'  Wheels : r={wheel_radius*1000:.1f} mm, w={wheel_width*1000:.1f} mm, track={wheel_separation*1000:.1f} mm')
+    if kinect_comps:
+        print(f'  Kinect : center=({kinect_x*1000:.1f}, {kinect_y*1000:.1f}, {kinect_z*1000:.1f}) mm, width={kinect_width*1000:.1f} mm, footprt=+/-{kinect_fp_hx*1000:.0f}x+/-{kinect_fp_hy*1000:.0f} mm')
+    if lidar_comps:
+        print(f'  LiDAR  : ({lidar_x*1000:.1f}, {lidar_y*1000:.1f}, {lidar_z*1000:.1f}) mm, footprt=+/-{lidar_fp_hx*1000:.0f}x+/-{lidar_fp_hy*1000:.0f} mm')
     print(f'  Extra assembly parts exported ({len(extra_entries)}):')
     for e in extra_entries:
         print(f'    - {e["label"]} -> {e["mesh"]} ({e["facets"]} facets)')

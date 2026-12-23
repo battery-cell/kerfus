@@ -38,42 +38,91 @@
     <kd>100.0</kd>
   </gazebo>
 
-  <gazebo reference="laser_frame">
-    <material>Gazebo/Blue</material>
-    <sensor name="rplidar" type="ray">
-      <pose>0 0 0 0 0 0</pose>
-      <always_on>true</always_on>
-      <visualize>false</visualize>
-      <update_rate>10</update_rate>
-      <ray>
-        <scan>
-          <horizontal>
-            <samples>360</samples>
-            <resolution>1</resolution>
-            <min_angle>-3.14159265</min_angle>
-            <max_angle>3.14159265</max_angle>
-          </horizontal>
-        </scan>
-        <range>
-          <min>0.15</min>
-          <max>12.0</max>
-          <resolution>0.01</resolution>
-        </range>
-        <noise>
-          <type>gaussian</type>
-          <mean>0.0</mean>
-          <stddev>0.01</stddev>
-        </noise>
-      </ray>
-      <plugin name="kerfus_lidar" filename="libgazebo_ros_ray_sensor.so">
-        <ros>
-          <remapping>~/out:=scan</remapping>
-        </ros>
-        <output_type>sensor_msgs/LaserScan</output_type>
-        <frame_name>laser_frame</frame_name>
-      </plugin>
-    </sensor>
-  </gazebo>
+  <xacro:if value="${effective_sensor == 'kinect'}">
+    <gazebo reference="camera_link">
+      <material>Gazebo/DarkGrey</material>
+    </gazebo>
+
+    <!-- Simulated Microsoft Xbox 360 Kinect v1 RGB-D Depth Sensor (58° x 43° FOV, 0.45-4.5 m) -->
+    <gazebo reference="camera_depth_frame">
+      <sensor name="kinect_360" type="depth">
+        <pose>0 0 0 0 0 0</pose>
+        <always_on>true</always_on>
+        <visualize>false</visualize>
+        <update_rate>15.0</update_rate>
+        <camera name="kinect_360_camera">
+          <horizontal_fov>1.01229</horizontal_fov>
+          <image>
+            <width>640</width>
+            <height>480</height>
+            <format>R8G8B8</format>
+          </image>
+          <clip>
+            <near>0.05</near>
+            <far>5.0</far>
+          </clip>
+          <noise>
+            <type>gaussian</type>
+            <mean>0.0</mean>
+            <stddev>0.008</stddev>
+          </noise>
+        </camera>
+        <plugin name="kerfus_kinect" filename="libgazebo_ros_camera.so">
+          <ros>
+            <remapping>~/image_raw:=/camera/image_raw</remapping>
+            <remapping>~/camera_info:=/camera/camera_info</remapping>
+            <remapping>~/depth/image_raw:=/camera/depth/image_raw</remapping>
+            <remapping>~/depth/camera_info:=/camera/depth/camera_info</remapping>
+            <remapping>~/points:=/camera/points</remapping>
+          </ros>
+          <camera_name>camera</camera_name>
+          <frame_name>camera_depth_optical_frame</frame_name>
+          <hack_baseline>0.075</hack_baseline>
+          <min_depth>0.45</min_depth>
+          <max_depth>4.5</max_depth>
+        </plugin>
+      </sensor>
+    </gazebo>
+  </xacro:if>
+
+  <xacro:unless value="${effective_sensor == 'kinect'}">
+    <gazebo reference="laser_frame">
+      <material>Gazebo/Blue</material>
+      <sensor name="rplidar" type="ray">
+        <pose>0 0 0 0 0 0</pose>
+        <always_on>true</always_on>
+        <visualize>false</visualize>
+        <update_rate>10</update_rate>
+        <ray>
+          <scan>
+            <horizontal>
+              <samples>360</samples>
+              <resolution>1</resolution>
+              <min_angle>-3.14159265</min_angle>
+              <max_angle>3.14159265</max_angle>
+            </horizontal>
+          </scan>
+          <range>
+            <min>0.15</min>
+            <max>12.0</max>
+            <resolution>0.01</resolution>
+          </range>
+          <noise>
+            <type>gaussian</type>
+            <mean>0.0</mean>
+            <stddev>0.01</stddev>
+          </noise>
+        </ray>
+        <plugin name="kerfus_lidar" filename="libgazebo_ros_ray_sensor.so">
+          <ros>
+            <remapping>~/out:=scan</remapping>
+          </ros>
+          <output_type>sensor_msgs/LaserScan</output_type>
+          <frame_name>laser_frame</frame_name>
+        </plugin>
+      </sensor>
+    </gazebo>
+  </xacro:unless>
 
   <!-- Differential drive controller + odometry plugin -->
   <gazebo>

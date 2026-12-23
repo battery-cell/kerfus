@@ -1975,14 +1975,17 @@ class CreateMapFrame(tk.Frame):
         self.log_text.delete('1.0', tk.END)
         self.log_text.configure(state=tk.DISABLED)
 
-    def stop_mapping(self):
+    def stop_mapping(self, blocking: bool = False):
         """Gracefully shut down the SLAM mapping process group."""
         if not self.is_running() or self.process is None:
             return
         proc = self.process
         self._append_log('\n[QuickStart] Stopping mapping (SIGINT)...\n')
         self.status_badge.configure(text='● Stopping…', fg=AMBER_LIGHT)
-        threading.Thread(target=terminate_process_group, args=(proc,), daemon=True).start()
+        if blocking:
+            terminate_process_group(proc)
+        else:
+            threading.Thread(target=terminate_process_group, args=(proc,), daemon=True).start()
 
     def _confirm_if_running(self, action_label: str) -> bool:
         """Ask before leaving the Create Map screen while mapping is running; stop if confirmed."""
@@ -1994,7 +1997,7 @@ class CreateMapFrame(tk.Frame):
             parent=self,
         )
         if ans:
-            self.stop_mapping()
+            self.stop_mapping(blocking=True)
             return True
         return False
 
@@ -4191,7 +4194,7 @@ class NavigationFrame(tk.Frame):
         self.log_text.delete('1.0', tk.END)
         self.log_text.configure(state=tk.DISABLED)
 
-    def stop_navigation(self):
+    def stop_navigation(self, blocking: bool = False):
         """Gracefully shut down the navigation and CYD bridge process groups."""
         if not self.is_running() or self.process is None:
             return
@@ -4207,8 +4210,11 @@ class NavigationFrame(tk.Frame):
             self._terminate_process_group(cyd_proc)
             self._terminate_process_group(proc)
 
-        # Run the wait/escalation off the main thread so the UI stays responsive while stopping.
-        threading.Thread(target=_terminate, daemon=True).start()
+        if blocking:
+            _terminate()
+        else:
+            # Run the wait/escalation off the main thread so the UI stays responsive while stopping.
+            threading.Thread(target=_terminate, daemon=True).start()
 
     # --- Quick ROS 2 command publishing ---
 
@@ -4305,7 +4311,7 @@ class NavigationFrame(tk.Frame):
             parent=self,
         )
         if ans:
-            self.stop_navigation()
+            self.stop_navigation(blocking=True)
             return True
         return False
 
@@ -4590,9 +4596,9 @@ class KerfusQuickStartApp:
             if not ans:
                 return
             if running_nav:
-                self.nav_frame.stop_navigation()
+                self.nav_frame.stop_navigation(blocking=True)
             if running_map:
-                self.create_map_frame.stop_mapping()
+                self.create_map_frame.stop_mapping(blocking=True)
         self.root.destroy()
 
 

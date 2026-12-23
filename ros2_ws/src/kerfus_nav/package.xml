@@ -3,7 +3,7 @@
 <package format="3">
   <name>kerfus_nav</name>
   <version>0.1.0</version>
-  <description>Autonomous mapping (SLAM) and area traversal (Nav2) package for the Kerfus robot, supporting Gazebo Classic 11 simulation and Raspberry Pi 4 + RPLIDAR hardware.</description>
+  <description>Autonomous mapping (SLAM) and area traversal (Nav2) package for the Kerfus robot, supporting Gazebo Classic 11 simulation and Raspberry Pi 4 + Xbox 360 Kinect (or RPLIDAR) hardware.</description>
   <maintainer email="lemon@kerfus.local">lemon</maintainer>
   <license>MIT</license>
 
@@ -15,6 +15,7 @@
   <exec_depend>sensor_msgs</exec_depend>
   <exec_depend>std_msgs</exec_depend>
   <exec_depend>tf2_ros</exec_depend>
+  <exec_depend>depthimage_to_laserscan</exec_depend>
   <exec_depend>nav2_msgs</exec_depend>
   <exec_depend>nav2_bringup</exec_depend>
   <exec_depend>nav2_simple_commander</exec_depend>

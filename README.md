@@ -40,6 +40,10 @@ ros2 launch kerfus_nav sim.launch.py [var:=value ...]
 | Variable | Default | Description |
 |---|---|---|
 | `cad_file` | `''` | Optional FreeCAD (`.FCStd`) or `.step` assembly to import before launching |
+| `sensor_type` | `auto` | Primary sensor: `auto` (from `cad_metadata.yaml`, defaults to `kinect`), `kinect`, or `lidar` |
+| `scan_height` | `20` | Depth image rows projected into `/scan` in Kinect mode |
+| `range_min` | `0.45` | Minimum valid Kinect depth/scan range (m) |
+| `range_max` | `4.5` | Maximum valid Kinect depth/scan range (m) |
 | `world` | `<pkg>/worlds/kerfus_arena.world` | Gazebo world file |
 | `headless` | `false` | Run `gzserver` without GUI |
 | `x_pose` | `0.0` | Initial X spawn pose |
@@ -55,12 +59,22 @@ ros2 launch kerfus_nav hardware.launch.py [var:=value ...]
 | Variable | Default | Description |
 |---|---|---|
 | `cad_file` | `''` | Optional FreeCAD (`.FCStd`) or `.step` assembly to import before launching |
-| `serial_port` | `/dev/ttyACM0` | Motor MCU serial port |
+| `sensor_type` | `auto` | Primary sensor: `auto` (USB auto-detect: Kinect vs `/dev/kerfus_lidar`, fallback `cad_metadata.yaml`), `kinect`, or `lidar` |
+| `serial_port` | `/dev/kerfus_mcu` | Motor MCU serial port |
 | `baud_rate` | `115200` | Motor MCU baud rate |
 | `dry_run` | `false` | Run open-loop without MCU |
-| `launch_lidar` | `true` | Launch `rplidar_ros` node |
-| `lidar_port` | `/dev/ttyUSB0` | RPLIDAR USB port |
-| `lidar_baudrate` | `115200` | RPLIDAR baud rate (`115200` A1/A2, `256000` A3/S1) |
+| `launch_kinect` | `true` | Launch `kinect_driver` + `depthimage_to_laserscan` (when `sensor_type:=kinect`) |
+| `kinect_backend` | `auto` | Kinect backend: `auto`, `freenect_sync`, or `python_freenect` |
+| `kinect_fps` | `15.0` | Xbox 360 Kinect capture rate (Hz) |
+| `kinect_flip_180` | `true` | Rotate Kinect RGB & depth frames 180° for upside-down sensor mounting (set `false` if right-side-up) |
+| `kinect_publish_rgb` | `true` | Publish 640×480 RGB camera images on `/camera/image_raw` |
+| `kinect_use_builtin_scan` | `false` | Use `kinect_driver` built-in `/scan` publisher instead of `depthimage_to_laserscan` |
+| `scan_height` | `20` | Depth image rows projected into `/scan` in Kinect mode |
+| `range_min` | `0.45` | Minimum valid Kinect depth/scan range (m) |
+| `range_max` | `4.5` | Maximum valid Kinect depth/scan range (m) |
+| `launch_lidar` | `true` | *(RPLIDAR mode)* Launch `rplidar_ros` node |
+| `lidar_port` | `/dev/kerfus_lidar` | *(RPLIDAR mode)* RPLIDAR USB port |
+| `lidar_baudrate` | `115200` | *(RPLIDAR mode)* RPLIDAR baud rate (`115200` A1/A2, `256000` A3/S1) |
 | `use_lidar_odom` | `true` | Use `rf2o_laser_odometry` on `/scan` instead of wheel odometry |
 | `lidar_odom_freq` | `10.0` | `rf2o_laser_odometry` update frequency in Hz (match `/scan` rate) |
 
@@ -73,6 +87,7 @@ ros2 launch kerfus_nav mapping.launch.py [var:=value ...]
 | Variable | Default | Description |
 |---|---|---|
 | `use_sim` | `true` | Use Gazebo simulation (`false` for real RPi4 hardware) |
+| `sensor_type` | `auto` | Primary sensor: `auto` (USB auto-detect on HW / CAD metadata in sim), `kinect`, or `lidar` |
 | `use_lidar_odom` | `true` | Use `rf2o_laser_odometry` on `/scan` instead of wheel odometry (hardware mode) |
 | `lidar_odom_freq` | `10.0` | `rf2o_laser_odometry` update frequency in Hz (match `/scan` rate) |
 | `cad_file` | `''` | Optional FreeCAD (`.FCStd`) or `.step` assembly to import before launching |
@@ -81,8 +96,8 @@ ros2 launch kerfus_nav mapping.launch.py [var:=value ...]
 | `auto_explore` | `true` | Autonomously explore and map unknown areas |
 | `save_map_path` | `''` | Optional map path prefix to auto-save when exploration finishes |
 | `world` | `<pkg>/worlds/kerfus_arena.world` | Gazebo world file |
-| `nav2_params_file` | `<pkg>/config/nav2_params.yaml` | Nav2 parameters YAML |
-| `slam_params_file` | `<pkg>/config/mapper_params_online_async.yaml` | `slam_toolbox` parameters YAML |
+| `nav2_params_file` | `''` | Optional Nav2 YAML override (blank auto-selects `nav2_params_kinect.yaml` or `nav2_params_lidar.yaml`) |
+| `slam_params_file` | `''` | Optional SLAM YAML override (blank auto-selects `mapper_params_kinect.yaml` or `mapper_params_lidar.yaml`) |
 
 ### `traverse.launch.py`
 
@@ -118,6 +133,25 @@ ros2 launch kerfus_nav traverse.launch.py map:=/path/to/map.yaml [var:=value ...
 ---
 
 ## Python Executables (`ros2_ws/src/kerfus_nav/kerfus_nav/`)
+
+### `kinect_driver.py`
+
+```bash
+ros2 run kerfus_nav kinect_driver --ros-args [-p var:=value ...]
+```
+
+| Variable (ROS 2 param) | Default | Description |
+|---|---|---|
+| `backend` | `auto` | Capture backend: `auto`, `freenect_sync` (`libfreenect_sync.so`), or `python_freenect` |
+| `device_index` | `0` | Kinect USB device index |
+| `frame_rate_hz` | `15.0` | Capture & publish loop rate (Hz) |
+| `depth_registered` | `False` | Use RGB-registered depth (`FREENECT_DEPTH_REGISTERED`) vs native IR (`FREENECT_DEPTH_MM`) |
+| `flip_180` | `True` | Rotate RGB & depth frames 180° for upside-down mounting (un-mirrors `/scan` & video) |
+| `publish_rgb` | `True` | Publish 640×480 `rgb8` color images on `/camera/image_raw` |
+| `publish_scan` | `False` | Also publish `/scan` directly via built-in NumPy projection |
+| `scan_height` | `20` | Center depth rows projected into `/scan` when `publish_scan:=true` |
+| `range_min` | `0.45` | Minimum valid depth/scan range (m) |
+| `range_max` | `4.5` | Maximum valid depth/scan range (m) |
 
 ### `serial_diff_drive.py`
 

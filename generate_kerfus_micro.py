@@ -1,23 +1,23 @@
 #!/usr/bin/env python3
-"""Parametric FreeCAD generator for Kerfus Micro v4 (Bare-Essentials Compact Rover).
+"""Parametric FreeCAD generator for Kerfus Micro v4 (Shared Original Top Cover — Kinect & RPLIDAR).
 
-Ultra-compact, low-profile autonomous ROS 2 differential-drive prototype — NO shelves,
-NO tall tower, NO screen — purely the bare essentials for moving and seeing:
-  - Compact rounded-rectangle body: 218 x 144 x 85 mm (218 x 182 mm over wheels,
-    153.1 mm total standing height to top of RPLIDAR A1M8!).
-  - Fits flat on EVERY 220 x 220 mm desktop 3D printer (Ender 3, Prusa, Bambu),
-    prints in just 4 simple zero-support parts + 2 wheels (~235 g total filament!).
-  - 100.0% unobstructed 360° RPLIDAR A1M8 vision mounted cleanly on top + optional
-    front Raspberry Pi Camera v2/v3 pinhole mount on the nose.
-  - Streamlined 12V battery & single high-current XY-3606 buck power architecture:
-      * Small 12V 3S 18650 Battery Pack (rear slide-out door + AMASS XT60 plug)
-      * Single Converter: XY-3606 (9-36V -> 5V 5A DC-DC buck feeding RPi 4 -> ESP32 + 4010 Fan)
-      * L298N Dual H-Bridge 12V Motor Driver + ESP32 DOIT DevKit V1 (USB FreeRTOS MCU)
-      * 2x WAGO 221-415 5-port buses, 10A Mini Blade Fuse, 4010 Top-Rear Cooling Fan
-      * 2x 12V JGY-370 Worm-Gear Motors + custom Ø77 mm wheels + 2x Pololu 1/2" Casters
-  - 4x M3 expansion bosses on the top deck if you ever want to bolt on a mast/tray later.
-  - Lower Tub (01_Lower_Tub) geometry is preserved identically for drop-in compatibility.
-  - Compatible out-of-the-box with `ros2 run kerfus_nav import_cad`.
+Ultra-compact, low-profile autonomous ROS 2 differential-drive prototype using the EXACT SAME
+unchanged original 03_Top_Cover for BOTH sensors:
+  - Config A: Xbox 360 Kinect v1 (Model 1414/1473, base detached) on 06_Kinect_Bar_Cradle
+    (218 x 280 x 143.5 mm standing, 58° x 43° RGB-D depth + color)
+  - Config B: RPLIDAR A1M8 bolted DIRECTLY onto 03_Top_Cover
+    (218 x 182 x 153.1 mm standing, 100% open 360° laser scan — NO extra adapter plate!)
+
+Zero-reprint drop-in upgrade:
+  - 01_Lower_Tub, 02_Electronics_Deck, 03_Top_Cover, 04_Rear_Battery_Door, and
+    05_Wheel_77mm_Print_x2 are 100% UNCHANGED from the base RPLIDAR Micro v4 build!
+  - Only ONE small support-free part (06_Kinect_Bar_Cradle.stl) is needed to mount the Xbox 360
+    Kinect: it bolts straight onto 03_Top_Cover's existing 4x M2.5 RPLIDAR holes ((-28, +/-28)
+    and (+42, +/-20) mm) using open-top captive M2.5 hex pockets (accepting M2.5x8/10 screws
+    from underneath just like RPLIDAR, OR top-down M2.5x10/12 screws with nuts underneath)
+    and clears the existing 10 x 20 mm rear cable slot (X[-50..-40]) and 4010 cooling fan!
+  - Compatible out-of-the-box with `ros2 run kerfus_nav import_cad` (exports BOTH sensors &
+    Kinect cradle mesh for instant ROS 2 / Gazebo switching via `sensor_type:=kinect|lidar|auto`).
 
 Never modifies Kerfus_corpus.FCStd, Kerfus_Frame_v2.FCStd, or Kerfus_Mini_v3.FCStd.
 """
@@ -60,6 +60,7 @@ except ImportError:
 SOURCE_FCSTD = os.path.join(REPO_DIR, 'Kerfus_corpus.FCStd')
 OUT_FCSTD = os.path.join(REPO_DIR, 'Kerfus_Micro_v4.FCStd')
 OUT_ASM_STEP = os.path.join(REPO_DIR, 'Kerfus_Micro_v4.step')
+OUT_LIDAR_STEP = os.path.join(REPO_DIR, 'Kerfus_Micro_v4_RPLIDAR.step')
 
 # --- Ultra-Compact Rounded-Rectangle Rover Envelope ---
 BODY_LENGTH = 218.0                   # X in [-109.0, +109.0] (fits 220x220 mm Ender 3!)
@@ -99,20 +100,39 @@ MOTOR_CAN_Y = MOTOR_MOUNT_Y + 11.5                  # 49.0 mm (outer edge = 64.5
 
 CASTER_X = 86.0                       # Front & rear Pololu 1/2" casters at X = +/-86 mm
 
-# --- Compact Z-Stack (Total Chassis Height = 85.0 mm, Total Standing w/ LiDAR = 153.1 mm!) ---
+# --- Compact Z-Stack (Total Chassis Height = 85.0 mm, Total Standing w/ Kinect = 143.5 mm!) ---
 TUB_TOP_Z = 48.0                      # Z = 0..48 mm Lower Drive & Battery Tub (FIXED — matches printed tub!)
-ELEC_DECK_Z = 48.0                    # Z = 48..51 mm Removable Electronics & Converter Tray
+ELEC_DECK_Z = 48.0                    # Z = 48..51 mm Removable Electronics & Converter Tray (FIXED!)
 ELEC_DECK_T = 3.0
 ELEC_TOP_Z = ELEC_DECK_Z + ELEC_DECK_T              # 51.0 mm
 LID_ROOF_BOT_Z = 81.5                 # 30.5 mm clear interior headroom above Electronics Deck!
-LID_TOP_Z = 85.0                      # 3.5 mm sturdy top roof deck (7 mm lower profile!)
+LID_TOP_Z = 85.0                      # 3.5 mm sturdy top roof deck
 LID_CHAMFER = 4.5
 
-# RPLIDAR A1M8 mounted cleanly on top of Lid (Z = 85.0 .. 139.6 mm; 100% open 360° FOV!)
+# --- Config B: RPLIDAR A1M8 Bolted Directly onto Unchanged 03_Top_Cover (100% Open 360° FOV!) ---
 LIDAR_ORIG_BASE_Z = 85.0
 LIDAR_SHIFT_X = 9.0                   # Rotating Ø70 mm turret (raw X=-9) dead-center at X=0.0!
 LIDAR_SHIFT_Y = 0.0
-LIDAR_SHIFT_Z = LID_TOP_Z - LIDAR_ORIG_BASE_Z       # 0.0 mm
+LIDAR_SHIFT_Z = LID_TOP_Z - LIDAR_ORIG_BASE_Z       # 0.0 mm -> standing 153.1 mm!
+
+# Shared 4x M2.5 top-cover mounting holes on the UNCHANGED 03_Top_Cover (used by BOTH RPLIDAR & Kinect cradle!)
+# Underside clearances below Z=81.5 mm roof: (-28,+28)=25.9 mm, (-28,-28)=30.5 mm, (+42,+20)=11.6 mm, (+42,-20)=26.9 mm!
+SENSOR_MOUNT_HOLES = (
+    (-37.0 + LIDAR_SHIFT_X, -28.0 + LIDAR_SHIFT_Y),   # (-28.0, -28.0)
+    (-37.0 + LIDAR_SHIFT_X,  28.0 + LIDAR_SHIFT_Y),   # (-28.0, +28.0)
+    ( 33.0 + LIDAR_SHIFT_X, -20.0 + LIDAR_SHIFT_Y),   # (+42.0, -20.0)
+    ( 33.0 + LIDAR_SHIFT_X,  20.0 + LIDAR_SHIFT_Y),   # (+42.0, +20.0)
+)
+
+# --- Config A: Xbox 360 Kinect v1 (Model 1414/1473) Sensor Bar (Motorized Foot Detached) ---
+KINECT_BAR_WIDTH = 280.0              # Y in [-140.0, +140.0]
+KINECT_BAR_DEPTH = 64.0               # X depth at center (tapers to ~54 mm at outer tips)
+KINECT_BAR_HEIGHT = 38.0              # Sensor bar body height (without motorized tilt base)
+KINECT_CX = 24.0                      # World X center -> bar spans X[-8.0, +56.0], CG @ X ~= 0!
+KINECT_CY = 0.0
+KINECT_CRADLE_FLOOR_H = 7.0           # Elevated saddle bed (Z = 85..92 mm) for FOV & bottom boss well
+KINECT_BAR_Z0 = LID_TOP_Z + KINECT_CRADLE_FLOOR_H   # 92.0 mm (bar top = 130.0 -> 143.5 mm standing!)
+KINECT_OPTICAL_Z = KINECT_BAR_Z0 + KINECT_BAR_HEIGHT / 2.0   # 111.0 mm (124.5 mm above floor!)
 
 # --- Electronics Placement on Electronics Deck (top Z = 51.0 mm) ---
 RPI_STANDOFF_H = 3.0                  # PCB bottom at Z = 54.0 mm, pins at 51.9 mm, top = 71.8 mm
@@ -229,6 +249,21 @@ def make_beveled_rounded_box(x_min, x_max, y_min, y_max, radius, z0, height, top
     return lower.fuse(cap)
 
 
+def make_hex_prism_z(cx, cy, z0, height, across_flats):
+    """Build a vertical hexagonal prism (e.g. for captive DIN 934 hex nut pockets)."""
+    r_corner = (across_flats / 2.0) / math.cos(math.radians(30.0))
+    pts = [
+        Vector(
+            cx + r_corner * math.cos(math.radians(60.0 * i + 30.0)),
+            cy + r_corner * math.sin(math.radians(60.0 * i + 30.0)),
+            z0,
+        )
+        for i in range(6)
+    ]
+    pts.append(pts[0])
+    return Part.Face(Part.makePolygon(pts)).extrude(Vector(0, 0, height))
+
+
 def fuse_all(shapes):
     res = shapes[0]
     for s in shapes[1:]:
@@ -253,6 +288,62 @@ def build_wago_221_415(cx, cy, z0, rot_z_deg=0.0):
 def build_fuse_holder_10a(cx, cy, z0):
     sh = make_box(-11.0, 11.0, -7.0, 7.0, 0.0, 10.5).fuse(make_box(-6.0, 6.0, -2.5, 2.5, 10.5, 15.0))
     sh.translate(Vector(cx, cy, z0))
+    return sh
+
+
+def build_kinect_360_bar(upside_down=True):
+    """Parametric Microsoft Xbox 360 Kinect v1 (1414/1473) sensor bar (motorized foot detached).
+
+    Envelope: 280.0 mm wide (Y) x 64.0 mm deep at center (X, tapering slightly to 54 mm at
+    outer tips) x 38.0 mm tall (Z), facing forward along +X.
+    When ``upside_down=True`` (default), the smooth flat top of the bar rests flush on the
+    cradle bed at Z = 92 mm while the detached-base pivot stub & rear cable exit face upward;
+    front lenses sit at Y = +50 mm (IR projector), Y = 0 mm (RGB), Y = -25 mm (IR depth).
+    """
+    half_d = KINECT_BAR_DEPTH / 2.0       # 32.0 mm
+    h = KINECT_BAR_HEIGHT                 # 38.0 mm
+    x_front = half_d                      # +32.0 mm (flat front bezel across full bar)
+    x_back_c = -half_d                    # -32.0 mm at center
+    x_back_tip = x_front - 54.0           # -22.0 mm at outer tips (rear tapers slightly)
+
+    def _section_wire(y_pos, x_back, z_bot=0.0, z_top=h, ch_f=3.0, ch_b=4.5):
+        pts = [
+            Vector(x_back + ch_b, y_pos, z_bot),
+            Vector(x_front - ch_f, y_pos, z_bot),
+            Vector(x_front, y_pos, z_bot + ch_f),
+            Vector(x_front, y_pos, z_top - ch_f),
+            Vector(x_front - ch_f, y_pos, z_top),
+            Vector(x_back + ch_b, y_pos, z_top),
+            Vector(x_back, y_pos, z_top - ch_b),
+            Vector(x_back, y_pos, z_bot + ch_b),
+            Vector(x_back + ch_b, y_pos, z_bot),
+        ]
+        return Part.makePolygon(pts)
+
+    # Constant full-depth central body (Y in [-74, +74]) + smoothly tapered outer wings (to +/-140)
+    w_l_tip = _section_wire( 140.0, x_back_tip, z_bot=1.5, z_top=h - 1.5, ch_f=2.5, ch_b=4.0)
+    w_l_mid = _section_wire(  74.0, x_back_c,   z_bot=0.0, z_top=h,       ch_f=3.0, ch_b=4.5)
+    w_r_mid = _section_wire( -74.0, x_back_c,   z_bot=0.0, z_top=h,       ch_f=3.0, ch_b=4.5)
+    w_r_tip = _section_wire(-140.0, x_back_tip, z_bot=1.5, z_top=h - 1.5, ch_f=2.5, ch_b=4.0)
+
+    center_body = Part.makeLoft([w_r_mid, w_l_mid], True, True)
+    left_wing = Part.makeLoft([w_l_mid, w_l_tip], True, True)
+    right_wing = Part.makeLoft([w_r_tip, w_r_mid], True, True)
+    bar = fuse_all([center_body, left_wing, right_wing])
+
+    # Subtle recessed front optical lens barrels (right-side-up: IR @ -50, RGB @ 0, Depth @ +25 mm)
+    for ly, rad in ((-50.0, 6.8), (0.0, 6.0), (25.0, 6.8)):
+        bar = bar.cut(make_cyl_x(x_front - 2.2, ly, h / 2.0, 3.5, rad))
+
+    # Detached-base central pivot yoke stub (3 mm) + rear center cable strain-relief grommet
+    pivot_stub = make_cyl_z(0.0, 0.0, -3.0, 4.0, 13.5)
+    cable_grommet = make_cyl_x(x_back_c - 9.0, 0.0, 9.0, 10.0, 4.8)
+
+    sh = fuse_all([bar, pivot_stub, cable_grommet])
+    if upside_down:
+        # Flip 180° around X (Z in [0..38] -> Z in [-38..0], then shift +h so flat top sits at Z=0!)
+        sh.rotate(Vector(0, 0, h / 2.0), Vector(1, 0, 0), 180.0)
+    sh.translate(Vector(KINECT_CX, KINECT_CY, KINECT_BAR_Z0))
     return sh
 
 
@@ -494,7 +585,10 @@ def load_and_place_all_hardware():
     rpi.transformShape(m_rpi, True)
     hw['Raspberry_Pi_4_Model_B'] = rpi
 
-    # --- 3. RPLIDAR A1M8 on Top Roof (100% Unobstructed 360° Vision!) ---
+    # --- 3A. Swappable Sensor A: Xbox 360 Kinect v1 Sensor Bar (Motorized Foot Detached) ---
+    hw['Kinect_360_Sensor'] = build_kinect_360_bar()
+
+    # --- 3B. Swappable Sensor B: RPLIDAR A1M8 (Direct on Unchanged 03_Top_Cover, 100% Open 360° FOV!) ---
     lidar = raw['LidarAssembly'].copy()
     m_lid = FreeCAD.Matrix()
     m_lid.move(Vector(LIDAR_SHIFT_X, LIDAR_SHIFT_Y, LIDAR_SHIFT_Z))
@@ -756,7 +850,16 @@ def build_02_electronics_deck():
 
 
 def build_03_top_cover():
-    """Part 3: Low-Profile Beveled Top Lid & RPLIDAR Deck (218 x 144 x 37 mm, prints UPSIDE-DOWN!)."""
+    """Part 3: Low-Profile Beveled Top Lid & Shared Sensor Deck (218 x 144 x 37 mm, prints UPSIDE-DOWN!).
+
+    IDENTICAL to the base Micro v4 top cover (zero reprint needed!):
+      - Exact 4x M2.5 holes at (-28, +/-28) and (+42, +/-20) mm directly mount EITHER the
+        RPLIDAR A1M8 (no adapter plate needed!) OR 06_Kinect_Bar_Cradle (Xbox 360 Kinect).
+      - Rear 10 x 20 mm sensor cable slot (X[-50..-40], Y[-10..+10]) clears both sensors and
+        the top-rear 4010 cooling fan.
+      - Includes top-rear 4010 cooling fan grille, front L298N intake louvers, optional front
+        RPi Camera v2/v3 pinhole, side louvers, 4 corner M3 bosses, and 4x M3 expansion holes.
+    """
     add = []
     cut = []
 
@@ -804,20 +907,93 @@ def build_03_top_cover():
         cut.append(make_box(sx - 3.0, sx + 3.0, -(BODY_HALF_Y + 2.0), -(INNER_HALF_Y - 2.0), 56.0, 73.0))
         cut.append(make_box(sx - 3.0, sx + 3.0, INNER_HALF_Y - 2.0, BODY_HALF_Y + 2.0, 56.0, 73.0))
 
-    # 5. Top Deck: Exact 4x M2.5 RPLIDAR A1M8 Mounting Holes + USB Cable Slot + 4x M3 Expansion Holes
-    for hx, hy in (
-        (-37.0 + LIDAR_SHIFT_X, -28.0 + LIDAR_SHIFT_Y),
-        (-37.0 + LIDAR_SHIFT_X,  28.0 + LIDAR_SHIFT_Y),
-        ( 33.0 + LIDAR_SHIFT_X, -20.0 + LIDAR_SHIFT_Y),
-        ( 33.0 + LIDAR_SHIFT_X,  20.0 + LIDAR_SHIFT_Y),
-    ):
+    # 5. Top Deck: Exact 4x M2.5 Shared Sensor Holes (RPLIDAR direct / Kinect cradle) + Cable Slot + 4x M3 Expansion Holes
+    for hx, hy in SENSOR_MOUNT_HOLES:
         cut.append(make_cyl_z(hx, hy, LID_ROOF_BOT_Z - 1.0, (LID_TOP_Z - LID_ROOF_BOT_Z) + 2.0, 1.35))
-    # LiDAR USB pass-through slot directly behind scanner (clean 6 mm bridge to top-rear fan!)
+    # Rear sensor USB/power cable pass-through slot (clean 6 mm bridge to top-rear fan!)
     cut.append(extrude_rounded_rect(-50.0, -40.0, -10.0, 10.0, 2.5, LID_ROOF_BOT_Z - 1.0, (LID_TOP_Z - LID_ROOF_BOT_Z) + 2.0))
     # 4x M3 future-expansion mounting holes on top deck perimeter
     for ex in (-76.0, 76.0):
         for ey in (-50.0, 50.0):
             cut.append(make_cyl_z(ex, ey, LID_ROOF_BOT_Z - 1.0, (LID_TOP_Z - LID_ROOF_BOT_Z) + 2.0, 1.65))
+
+    part = fuse_all(add).cut(fuse_all(cut))
+    return part.removeSplitter()
+
+
+def build_06_kinect_bar_cradle():
+    """Part 6: Xbox 360 Kinect v1 Sensor Bar Cradle for Unchanged 03_Top_Cover (96 x 184 x 23 mm, ZERO supports!).
+
+    Prints 100% FLAT right-side-up on the build plate:
+      - Bolts directly onto the UNCHANGED 03_Top_Cover's existing 4x M2.5 RPLIDAR holes
+        ((-28, +/-28) and (+42, +/-20) mm) via twin rear mounting ears that leave a 39 mm wide
+        open cable-routing bay straight to 03_Top_Cover's rear cable slot (X[-50..-40]).
+      - Open-top 5.25 mm AF hexagonal pockets (Z = 87.5..92.0 mm, 2.5 mm clamping floor -> 6.0 mm
+        combined stack with the 3.5 mm lid roof) support BOTH fastening directions with ZERO
+        protrusion above the Z = 92 mm Kinect seat:
+          * Bottom-up (same screws as RPLIDAR!): drop 4x DIN 934 M2.5 hex nuts into the top hex
+            pockets and thread 4x M2.5x8 or M2.5x10 screws up from inside 03_Top_Cover.
+          * Top-down: drop 4x M2.5x10/12 socket-head (Ø4.5 mm) or pan-head screws in from above
+            with M2.5 nuts underneath 03_Top_Cover (11.6–30.5 mm clearance on all 4 holes!).
+      - Elevates the detached-base Kinect sensor bar 7.0 mm above the lid roof (Z = 92 mm) so:
+          * All 3 front optical lenses (Z = 111 mm) have a 100% unobstructed 58° x 43° FOV
+            clearing the rover's front nose by ~7 mm.
+          * The detached-base center pivot stub / bottom cable outlet sits cleanly inside a
+            Ø32 x 4.0 mm deep circular relief well + rear wire channel with 3.0 mm solid floor.
+      - Positive mechanical registration: 16 mm rear backrest wall (with 34 mm center cable-exit
+        notch) + low 6.0 mm front registration lip (stepped down to 4.5 mm across the optical window).
+      - Cantilevered outer strap wings (Y = +/-80 mm, outside all 3 lenses & outside the 144 mm
+        top cover) with recessed anti-slip strap notches for 15 mm Velcro straps or zip ties.
+    """
+    add = []
+    cut = []
+
+    half_pocket_x = KINECT_BAR_DEPTH / 2.0 + 0.75   # 32.75 mm -> 65.5 mm clear pocket (fits 63-65 mm bar!)
+    wall_t = 3.75
+    x_min = KINECT_CX - half_pocket_x - wall_t      # -12.5 mm
+    x_max = KINECT_CX + half_pocket_x + wall_t      # +60.5 mm (73.0 mm saddle bed front-to-back)
+    y_half = 92.0                                   # 184.0 mm total width (fits 220x220 mm printers!)
+    z0 = LID_TOP_Z                                  # 85.0 mm (coplanar with 03_Top_Cover flat roof)
+    z_seat = KINECT_BAR_Z0                          # 92.0 mm (7.0 mm solid structural bed)
+
+    # 1. Flat 7.0 mm Structural Bed with Cantilevered Strap Wings (Y in [-92, +92])
+    add.append(extrude_rounded_rect(x_min, x_max, -y_half, y_half, 6.0, z0, KINECT_CRADLE_FLOOR_H))
+
+    # 2. Twin Rear Mounting Ears capturing 03_Top_Cover's rear RPLIDAR M2.5 holes at (-28, +/-28)
+    # Stops at X = -35.5 (4.5 mm ahead of rear cable slot at X=-40) & leaves Y in [-19.5, +19.5] open!
+    add.append(extrude_rounded_rect(-35.5, -8.0,  19.5,  37.0, 4.5, z0, KINECT_CRADLE_FLOOR_H))
+    add.append(extrude_rounded_rect(-35.5, -8.0, -37.0, -19.5, 4.5, z0, KINECT_CRADLE_FLOOR_H))
+
+    # 3. Sturdy 16.0 mm Rear Backrest Wall across the full-depth center spine (Y in [-66, +66])
+    back_wall = make_box(x_min, KINECT_CX - half_pocket_x, -66.0, 66.0, z_seat - 0.5, z_seat + 16.0)
+    add.append(back_wall)
+
+    # 4. Low Front Registration Lip (6.0 mm tall on inner wings, notched to 4.5 mm across lens window)
+    # Stops cleanly at Y = +/-71.5 mm so the Y = +/-80 mm outer strap notches stay full-thickness & snag-free!
+    front_lip = make_box(KINECT_CX + half_pocket_x, x_max, -71.5, 71.5, z_seat - 0.5, z_seat + 6.0)
+    add.append(front_lip)
+    # Step down front lip symmetrically across optical aperture span (Y in [-62, +62]) to 4.5 mm
+    # so all 3 lenses clear cleanly whether the Kinect bar is mounted upside-down OR right-side-up!
+    cut.append(make_box(KINECT_CX + half_pocket_x - 1.0, x_max + 1.0, -62.0, 62.0, z_seat + 4.5, z_seat + 10.0))
+
+    # 5. Rear Center Cable-Exit Notch in Backrest Wall (34 mm wide, down to seat level)
+    cut.append(make_box(x_min - 1.0, KINECT_CX - half_pocket_x + 1.0, -17.0, 17.0, z_seat - 0.2, z_seat + 20.0))
+
+    # 6. Center Detached-Base Pivot Boss Relief Well (Ø32 x 4.0 mm deep, 7.9 mm clear of (+42, +/-20) holes!) + Rear Wire Channel
+    cut.append(make_cyl_z(KINECT_CX, 0.0, z_seat - 4.0, 5.0, 16.0))
+    cut.append(make_box(x_min - 1.0, KINECT_CX, -11.0, 11.0, z_seat - 3.5, z_seat + 1.0))
+
+    # 7. 4x Dual-Direction M2.5 Mounting Holes & Open-Top Captive Hex Pockets matching 03_Top_Cover!
+    # 2.5 mm clamping floor (Z=85..87.5) + 3.5 mm lid roof = 6.0 mm stack -> M2.5x8/10 bottom-up OR M2.5x10/12 top-down!
+    for hx, hy in SENSOR_MOUNT_HOLES:
+        cut.append(make_cyl_z(hx, hy, z0 - 1.0, KINECT_CRADLE_FLOOR_H + 2.0, 1.4))
+        cut.append(make_hex_prism_z(hx, hy, z0 + 2.5, KINECT_CRADLE_FLOOR_H - 2.5 + 1.0, across_flats=5.25))
+
+    # 8. Twin Anti-Slip Velcro / Zip-Tie Strap Locator Notches at Y = +/-80 mm (OUTSIDE all 3 lenses!)
+    for sy in (-80.0, 80.0):
+        cut.append(make_box(x_min - 1.0, x_min + 2.5, sy - 7.8, sy + 7.8, z0 - 1.0, z_seat + 10.0))
+        cut.append(make_box(x_max - 2.5, x_max + 1.0, sy - 7.8, sy + 7.8, z0 - 1.0, z_seat + 10.0))
+        cut.append(make_box(x_min - 1.0, x_max + 1.0, sy - 7.8, sy + 7.8, z0 - 0.5, z0 + 1.2))
 
     part = fuse_all(add).cut(fuse_all(cut))
     return part.removeSplitter()
@@ -906,31 +1082,40 @@ def export_flat_stl(shape, out_path, flip_upside_down=False, rot_x_deg=0.0, rot_
 
 def main():
     print("=" * 72)
-    print("Kerfus Micro v4 — Bare-Essentials Autonomous Rover Generator")
+    print("Kerfus Micro v4 — Interchangeable Kinect 360 / RPLIDAR A1M8 Generator")
     print("=" * 72)
     speed_mps = (MOTOR_RPM * 2.0 * math.pi / 60.0) * (WHEEL_RADIUS / 1000.0)
-    print(f"  Body Envelope: {BODY_LENGTH:.1f} x {BODY_WIDTH:.1f} x {LID_TOP_Z:.1f} mm "
-          f"({BODY_LENGTH:.0f} x {2*WHEEL_OUTER_Y:.0f} mm over wheels)")
-    print(f"  Standing H   : {LID_TOP_Z + GROUND_CLEARANCE + 54.6:.1f} mm to top of RPLIDAR A1M8 (100% open 360° FOV!)")
-    fit_ok = (BODY_LENGTH <= 350.0) and (2 * WHEEL_OUTER_Y <= 350.0) and ((LID_TOP_Z + GROUND_CLEARANCE + 54.6) <= 600.0)
-    print(f"  350x350x600  : {'PASS' if fit_ok else 'FAIL'} ({BODY_LENGTH:.0f}x{2*WHEEL_OUTER_Y:.0f}x{LID_TOP_Z + GROUND_CLEARANCE + 54.6:.0f} mm <= 350x350x600 mm)")
+    kinect_h = KINECT_BAR_Z0 + KINECT_BAR_HEIGHT + GROUND_CLEARANCE
+    lidar_h = LID_TOP_Z + 54.6 + GROUND_CLEARANCE
+    kinect_w = max(2.0 * WHEEL_OUTER_Y, KINECT_BAR_WIDTH)
+    lidar_w = 2.0 * WHEEL_OUTER_Y
+    print(f"  Body Envelope: {BODY_LENGTH:.1f} x {BODY_WIDTH:.1f} x {LID_TOP_Z:.1f} mm")
+    print(f"  Config A (Kinect) : {BODY_LENGTH:.0f} x {kinect_w:.0f} x {kinect_h:.1f} mm (optical Z = {KINECT_OPTICAL_Z + GROUND_CLEARANCE:.1f} mm)")
+    print(f"  Config B (RPLIDAR): {BODY_LENGTH:.0f} x {lidar_w:.0f} x {lidar_h:.1f} mm (direct on 03_Top_Cover, 360° scan @ Z = {LID_TOP_Z + 41.0 + GROUND_CLEARANCE:.1f} mm)")
+    fit_ok = (
+        (BODY_LENGTH <= 350.0)
+        and (kinect_w <= 350.0)
+        and (max(kinect_h, lidar_h) <= 600.0)
+    )
+    print(f"  350x350x600  : {'PASS' if fit_ok else 'FAIL'} (both configs well inside 350x350x600 mm!)")
     print(f"  Drive Wheels : Ø{WHEEL_DIAMETER:.1f} mm x {WHEEL_WIDTH:.1f} mm, track = {WHEEL_TRACK:.1f} mm "
           f"({speed_mps:.2f} m/s = {speed_mps*3.6:.2f} km/h @ {MOTOR_RPM:.0f} RPM)")
     print(f"  Ground Clear : {GROUND_CLEARANCE:.1f} mm (2x Pololu 1/2\" Metal Ball Casters @ X=+/-{CASTER_X:.0f} mm)")
 
-    print("\n1. Loading & placing all real hardware STEP/BREP models...")
+    print("\n1. Loading & placing all real hardware STEP/BREP models (BOTH Kinect + RPLIDAR)...")
     hw = load_and_place_all_hardware()
 
     print("\n2. Building compact Ø77 mm drive wheels (x2)...")
     hw['Wheel_Left'] = build_wheel(+1.0)
     hw['Wheel_Right'] = build_wheel(-1.0)
 
-    print("\n3. Building 4 support-free printable chassis parts...")
+    print("\n3. Building 5 support-free printable chassis parts (Unchanged 03_Top_Cover + 06_Kinect_Bar_Cradle)...")
     chassis = {
         'Chassis_01_Lower_Tub': build_01_lower_tub(),
         'Chassis_02_Electronics_Deck': build_02_electronics_deck(),
         'Chassis_03_Top_Cover': build_03_top_cover(),
         'Chassis_04_Rear_Battery_Door': build_04_rear_battery_door(),
+        'Chassis_06_Kinect_Bar_Cradle': build_06_kinect_bar_cradle(),
     }
 
     total_vol = 0.0
@@ -940,13 +1125,31 @@ def main():
         vol = sh.Volume / 1000.0
         total_vol += vol
         est_g = vol * 1.24 * 0.28
-        print(f"  {name:30s}: {bb.XLength:5.1f}x{bb.YLength:5.1f}x{bb.ZLength:5.1f} mm | "
+        print(f"  {name:36s}: {bb.XLength:5.1f}x{bb.YLength:5.1f}x{bb.ZLength:5.1f} mm | "
               f"{vol:5.1f} cm^3 (~{est_g:4.0f} g) | solids={len(sh.Solids)}")
-    print(f"  TOTAL PRINTED FRAME           : {total_vol:.1f} cm^3 (~{total_vol * 1.24 * 0.28:.0f} g PLA/PETG)")
+    print(f"  TOTAL (incl. Kinect cradle)         : {total_vol:.1f} cm^3 (~{total_vol * 1.24 * 0.28:.0f} g PLA/PETG)")
 
-    issues = verify_all_interferences(chassis, hw)
+    # Verify BOTH interchangeable sensor configurations independently on the EXACT same 03_Top_Cover!
+    base_chassis = {
+        k: v for k, v in chassis.items()
+        if k != 'Chassis_06_Kinect_Bar_Cradle'
+    }
+    common_hw = {k: v for k, v in hw.items() if k not in ('Kinect_360_Sensor', 'LidarAssembly')}
 
-    print(f"\n4. Saving FreeCAD assembly -> {os.path.basename(OUT_FCSTD)} ...")
+    print("\n--- Verifying Config A: Xbox 360 Kinect Mounted on Unchanged 03_Top_Cover ---")
+    issues_kinect = verify_all_interferences(
+        {**base_chassis, 'Chassis_06_Kinect_Bar_Cradle': chassis['Chassis_06_Kinect_Bar_Cradle']},
+        {**common_hw, 'Kinect_360_Sensor': hw['Kinect_360_Sensor']},
+    )
+
+    print("\n--- Verifying Config B: RPLIDAR A1M8 Direct on Unchanged 03_Top_Cover ---")
+    issues_lidar = verify_all_interferences(
+        base_chassis,
+        {**common_hw, 'LidarAssembly': hw['LidarAssembly']},
+    )
+    issues = issues_kinect + issues_lidar
+
+    print(f"\n4. Saving FreeCAD assembly (BOTH swappable sensors on shared 03_Top_Cover!) -> {os.path.basename(OUT_FCSTD)} ...")
     doc_name = 'Kerfus_Micro_v4'
     if doc_name in FreeCAD.listDocuments():
         FreeCAD.closeDocument(doc_name)
@@ -957,6 +1160,7 @@ def main():
         'Chassis_02_Electronics_Deck': (0.80, 0.84, 0.90),
         'Chassis_03_Top_Cover': (0.95, 0.96, 0.98),
         'Chassis_04_Rear_Battery_Door': (0.74, 0.80, 0.87),
+        'Chassis_06_Kinect_Bar_Cradle': (0.20, 0.44, 0.74),
         'Wheel_Left': (0.16, 0.17, 0.19),
         'Wheel_Right': (0.16, 0.17, 0.19),
         'Caster_Front_Mount': (0.75, 0.78, 0.82),
@@ -973,10 +1177,11 @@ def main():
         'WAGO_Bus_GND_Connector': (0.92, 0.48, 0.10),
         'Fuse_Holder_10A': (0.85, 0.20, 0.20),
         'Cooling_Fan_4010': (0.20, 0.22, 0.25),
+        'Kinect_360_Sensor': (0.12, 0.14, 0.17),
         'LidarAssembly': (0.14, 0.40, 0.78),
     }
 
-    objs = []
+    objs_by_name = {}
     for name, sh in list(chassis.items()) + list(hw.items()):
         obj = doc.addObject('Part::Feature', name)
         obj.Label = name
@@ -984,36 +1189,63 @@ def main():
         if getattr(obj, 'ViewObject', None) is not None and name in colors:
             try:
                 obj.ViewObject.ShapeColor = colors[name]
+                if name == 'LidarAssembly':
+                    obj.ViewObject.Visibility = False
             except Exception:
                 pass
-        objs.append(obj)
+        objs_by_name[name] = obj
 
     doc.recompute()
     doc.saveAs(OUT_FCSTD)
-    print(f"  Saved {OUT_FCSTD} ({len(objs)} parts)")
+    print(f"  Saved {OUT_FCSTD} ({len(objs_by_name)} parts)")
 
-    print(f"\n5. Exporting complete STEP assembly -> {os.path.basename(OUT_ASM_STEP)} ...")
-    if FCImport is not None:
-        FCImport.export(objs, OUT_ASM_STEP)
-    else:
-        Part.makeCompound([o.Shape for o in objs]).exportStep(OUT_ASM_STEP)
-    print(f"  Exported {OUT_ASM_STEP}")
+    # Export clean separate STEP assemblies for Kinect & RPLIDAR configurations (identical 03_Top_Cover!)
+    kinect_objs = [
+        o for n, o in objs_by_name.items()
+        if n != 'LidarAssembly'
+    ]
+    lidar_objs = [
+        o for n, o in objs_by_name.items()
+        if n not in ('Chassis_06_Kinect_Bar_Cradle', 'Kinect_360_Sensor')
+    ]
+    print(f"\n5. Exporting STEP assemblies -> {os.path.basename(OUT_ASM_STEP)} (Kinect) & {os.path.basename(OUT_LIDAR_STEP)} ...")
+    for out_step, subset in ((OUT_ASM_STEP, kinect_objs), (OUT_LIDAR_STEP, lidar_objs)):
+        if FCImport is not None:
+            FCImport.export(subset, out_step)
+        else:
+            Part.makeCompound([o.Shape for o in subset]).exportStep(out_step)
+        print(f"  Exported {out_step} ({len(subset)} parts)")
 
     print(f"\n6. Exporting print-ready STLs -> {os.path.basename(STL_DIR)}/ ...")
     os.makedirs(STL_DIR, exist_ok=True)
-    # 01_Lower_Tub.stl and 04_Rear_Battery_Door.stl are unchanged — only rewrite if missing!
-    tub_stl = os.path.join(STL_DIR, '01_Lower_Tub.stl')
-    if not os.path.exists(tub_stl):
-        export_flat_stl(chassis['Chassis_01_Lower_Tub'], tub_stl)
-    else:
-        print(f"  STL {os.path.basename(tub_stl):36s}: PRESERVED UNCHANGED (already printed!)")
-    export_flat_stl(chassis['Chassis_02_Electronics_Deck'], os.path.join(STL_DIR, '02_Electronics_Deck.stl'))
-    export_flat_stl(chassis['Chassis_03_Top_Cover'], os.path.join(STL_DIR, '03_Top_Cover_PrintUpsideDown.stl'), flip_upside_down=True)
-    door_stl = os.path.join(STL_DIR, '04_Rear_Battery_Door.stl')
-    if not os.path.exists(door_stl):
-        export_flat_stl(chassis['Chassis_04_Rear_Battery_Door'], door_stl, rot_y_deg=-90.0)
-    wheel_stl = os.path.join(STL_DIR, '05_Wheel_77mm_Print_x2.stl')
-    export_flat_stl(hw['Wheel_Left'], wheel_stl, rot_x_deg=90.0, lin_defl=0.10)
+    # 01_Lower_Tub, 02_Electronics_Deck, 03_Top_Cover, 04_Rear_Battery_Door, and 05_Wheel_77mm are UNCHANGED!
+    for fname, shape, kwargs in (
+        ('01_Lower_Tub.stl', chassis['Chassis_01_Lower_Tub'], {}),
+        ('02_Electronics_Deck.stl', chassis['Chassis_02_Electronics_Deck'], {}),
+        ('04_Rear_Battery_Door.stl', chassis['Chassis_04_Rear_Battery_Door'], {'rot_y_deg': -90.0}),
+        ('05_Wheel_77mm_Print_x2.stl', hw['Wheel_Left'], {'rot_x_deg': 90.0, 'lin_defl': 0.10}),
+    ):
+        fpath = os.path.join(STL_DIR, fname)
+        if not os.path.exists(fpath):
+            export_flat_stl(shape, fpath, **kwargs)
+        else:
+            print(f"  STL {fname:36s}: PRESERVED UNCHANGED (no reprint needed!)")
+
+    # Always export 03_Top_Cover_PrintUpsideDown.stl matching the exact original HEAD/3MF geometry
+    export_flat_stl(
+        chassis['Chassis_03_Top_Cover'],
+        os.path.join(STL_DIR, '03_Top_Cover_PrintUpsideDown.stl'),
+        flip_upside_down=True,
+    )
+    export_flat_stl(
+        chassis['Chassis_06_Kinect_Bar_Cradle'],
+        os.path.join(STL_DIR, '06_Kinect_Bar_Cradle.stl'),
+    )
+    # Remove obsolete RPLIDAR adapter plate STL if present (RPLIDAR mounts directly on 03_Top_Cover!)
+    obsolete_lidar_plate = os.path.join(STL_DIR, '07_RPLIDAR_QuickMount_Plate_PrintUpsideDown.stl')
+    if os.path.exists(obsolete_lidar_plate):
+        os.remove(obsolete_lidar_plate)
+        print(f"  STL {os.path.basename(obsolete_lidar_plate):36s}: REMOVED (RPLIDAR bolts directly to 03_Top_Cover!)")
 
     if not getattr(FreeCAD, 'GuiUp', False):
         FreeCAD.closeDocument(doc.Name)
