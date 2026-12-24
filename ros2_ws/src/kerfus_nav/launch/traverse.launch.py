@@ -58,6 +58,11 @@ def _setup_traverse(context, *args, **kwargs):
     enable_tts = LaunchConfiguration('enable_tts')
     map_editor = LaunchConfiguration('map_editor')
     world = LaunchConfiguration('world')
+    x_pose = LaunchConfiguration('x_pose')
+    y_pose = LaunchConfiguration('y_pose')
+    z_pose = LaunchConfiguration('z_pose')
+    yaw_pose = LaunchConfiguration('yaw_pose')
+    spawn_timeout = LaunchConfiguration('spawn_timeout')
 
     actions = []
 
@@ -70,6 +75,11 @@ def _setup_traverse(context, *args, **kwargs):
                     'headless': headless,
                     'cad_file': cad_file,
                     'sensor_type': sensor_type,
+                    'x_pose': x_pose,
+                    'y_pose': y_pose,
+                    'z_pose': z_pose,
+                    'yaw_pose': yaw_pose,
+                    'spawn_timeout': spawn_timeout,
                 }.items(),
             )
         )
@@ -213,7 +223,12 @@ def generate_launch_description():
         DeclareLaunchArgument('enable_microphone', default_value='true', description='Enable live microphone voice recognition'),
         DeclareLaunchArgument('enable_tts', default_value='true', description='Enable spoken confirmation feedback'),
         DeclareLaunchArgument('map_editor', default_value='false', description='Also launch the interactive PyQt5 semantic map editor'),
-        DeclareLaunchArgument('world', default_value=default_world, description='Gazebo world file'),
+        DeclareLaunchArgument('world', default_value=default_world, description='Gazebo world / SDF / 3D mesh file'),
+        DeclareLaunchArgument('x_pose', default_value='0.0', description='Initial X spawn pose in Gazebo (m)'),
+        DeclareLaunchArgument('y_pose', default_value='0.0', description='Initial Y spawn pose in Gazebo (m)'),
+        DeclareLaunchArgument('z_pose', default_value='0.01', description='Initial Z spawn pose in Gazebo (m)'),
+        DeclareLaunchArgument('yaw_pose', default_value='0.0', description='Initial yaw spawn pose in Gazebo (rad)'),
+        DeclareLaunchArgument('spawn_timeout', default_value='300.0', description='Seconds to wait for Gazebo /spawn_entity'),
         DeclareLaunchArgument('nav2_params_file', default_value='', description='Optional Nav2 YAML override (blank = auto-select kinect or lidar profile)'),
         OpaqueFunction(function=_setup_traverse),
     ])

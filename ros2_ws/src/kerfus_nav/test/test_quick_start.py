@@ -21,8 +21,10 @@ from kerfus_nav.quick_start import (
     find_default_cyd_bridge,
     find_default_maps_dir,
     inspect_map_yaml,
+    load_map_world_meta,
     render_map_with_zones_image,
     sanitize_map_name,
+    save_map_world_meta,
     suggest_new_map_name,
 )
 
@@ -117,6 +119,62 @@ def test_build_traverse_launch_args_sim_and_hardware():
     assert 'voice_control:=false' in hw_args
     assert not any(a.startswith('headless:=') for a in hw_args)
     assert not any(a.startswith('zones_file:=') for a in hw_args)
+    assert not any(a.startswith('world:=') for a in hw_args)
+
+    # Custom world and non-default spawn pose are passed through in sim mode
+    with tempfile.TemporaryDirectory() as td:
+        custom_world = os.path.join(td, 'city.world')
+        world_opts = NavigationOptions(
+            use_sim=True,
+            world=custom_world,
+            x_pose=2.5,
+            y_pose=-1.25,
+            z_pose=0.2,
+        )
+        world_args = build_traverse_launch_args(SAMPLE_MAP, '', world_opts)
+        assert f'world:={os.path.abspath(custom_world)}' in world_args
+        assert 'x_pose:=2.500' in world_args
+        assert 'y_pose:=-1.250' in world_args
+        assert 'z_pose:=0.200' in world_args
+
+
+def test_map_world_metadata_roundtrip_and_sibling_fallback():
+    with tempfile.TemporaryDirectory() as td:
+        map_yaml = os.path.join(td, 'downtown.yaml')
+        city_world = os.path.join(td, 'my_city.world')
+        with open(map_yaml, 'w', encoding='utf-8') as f:
+            f.write('image: downtown.pgm\nresolution: 0.05\norigin: [0, 0, 0]\n')
+        with open(city_world, 'w', encoding='utf-8') as f:
+            f.write('<sdf version="1.6"><world name="city"/></sdf>\n')
+
+        # Default when no metadata exists
+        meta = load_map_world_meta(map_yaml)
+        assert meta == {'world': '', 'x_pose': 0.0, 'y_pose': 0.0, 'z_pose': 0.01}
+
+        # Saving custom world + spawn pose persists beside map and does not break map discovery
+        save_map_world_meta(map_yaml, city_world, x_pose=1.5, y_pose=-2.0, z_pose=0.15)
+        reloaded = load_map_world_meta(map_yaml)
+        assert reloaded == {
+            'world': os.path.abspath(city_world),
+            'x_pose': 1.5,
+            'y_pose': -2.0,
+            'z_pose': 0.15,
+        }
+
+        # Resetting back to defaults removes the sidecar metadata file cleanly
+        save_map_world_meta(map_yaml, '', 0.0, 0.0, 0.01)
+        assert load_map_world_meta(map_yaml) == {
+            'world': '',
+            'x_pose': 0.0,
+            'y_pose': 0.0,
+            'z_pose': 0.01,
+        }
+
+        # Sibling `<map_stem>.world` is auto-detected if no .world.json exists
+        sibling_world = os.path.join(td, 'downtown.world')
+        with open(sibling_world, 'w', encoding='utf-8') as f:
+            f.write('<sdf version="1.6"><world name="downtown"/></sdf>\n')
+        assert load_map_world_meta(map_yaml)['world'] == os.path.abspath(sibling_world)
 
 
 def test_build_cyd_bridge_args_and_discovery():

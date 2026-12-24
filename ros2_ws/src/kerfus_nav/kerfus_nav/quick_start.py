@@ -299,6 +299,105 @@ def discover_saved_maps(maps_dir: str) -> List[SavedMapInfo]:
     return found
 
 
+WORLD_FILETYPES = [
+    ('Gazebo World / 3D Map', '*.world *.sdf *.dae *.stl *.obj'),
+    ('Gazebo World', '*.world *.sdf'),
+    ('3D Mesh', '*.dae *.stl *.obj'),
+    ('All Files', '*.*'),
+]
+
+
+def default_world_meta_path_for_map(map_yaml: str) -> str:
+    """Return the companion `<map_stem>.world.json` path storing linked Gazebo world settings."""
+    abs_yaml = os.path.abspath(os.path.expanduser(map_yaml))
+    stem, _ = os.path.splitext(abs_yaml)
+    return f'{stem}.world.json'
+
+
+def load_map_world_meta(map_yaml: str) -> Dict[str, Any]:
+    """Load linked Gazebo world & spawn pose for `map_yaml` (or return defaults)."""
+    result: Dict[str, Any] = {'world': '', 'x_pose': 0.0, 'y_pose': 0.0, 'z_pose': 0.01}
+    if not map_yaml:
+        return result
+    meta_path = default_world_meta_path_for_map(map_yaml)
+    if os.path.isfile(meta_path):
+        try:
+            with open(meta_path, 'r', encoding='utf-8') as f:
+                data = json.load(f) or {}
+            world = str(data.get('world', '') or '').strip()
+            if world and os.path.isfile(os.path.abspath(os.path.expanduser(world))):
+                result['world'] = os.path.abspath(os.path.expanduser(world))
+            for key, default_val in (('x_pose', 0.0), ('y_pose', 0.0), ('z_pose', 0.01)):
+                try:
+                    result[key] = float(data.get(key, default_val))
+                except (TypeError, ValueError):
+                    result[key] = default_val
+            return result
+        except Exception:
+            pass
+    # Fallback: auto-detect a sibling `<map_stem>.world` placed next to `<map_stem>.yaml`
+    stem, _ = os.path.splitext(os.path.abspath(os.path.expanduser(map_yaml)))
+    sibling_world = f'{stem}.world'
+    if os.path.isfile(sibling_world):
+        result['world'] = sibling_world
+    return result
+
+
+def save_map_world_meta(
+    map_yaml: str,
+    world: str,
+    x_pose: float = 0.0,
+    y_pose: float = 0.0,
+    z_pose: float = 0.01,
+) -> None:
+    """Persist linked Gazebo world & spawn pose beside `map_yaml` (or clean up if default)."""
+    if not map_yaml:
+        return
+    meta_path = default_world_meta_path_for_map(map_yaml)
+    clean_world = os.path.abspath(os.path.expanduser(world.strip())) if world.strip() else ''
+    is_default_pose = (
+        abs(x_pose) <= 1e-6 and abs(y_pose) <= 1e-6 and abs(z_pose - 0.01) <= 1e-6
+    )
+    if not clean_world and is_default_pose:
+        if os.path.isfile(meta_path):
+            try:
+                os.remove(meta_path)
+            except OSError:
+                pass
+        return
+    payload = {
+        'world': clean_world,
+        'x_pose': float(x_pose),
+        'y_pose': float(y_pose),
+        'z_pose': float(z_pose),
+    }
+    try:
+        with open(meta_path, 'w', encoding='utf-8') as f:
+            json.dump(payload, f, indent=2)
+            f.write('\n')
+    except OSError:
+        pass
+
+
+def _append_sim_world_and_pose_args(
+    args: List[str],
+    world: str,
+    x_pose: float,
+    y_pose: float,
+    z_pose: float,
+) -> None:
+    """Append `world:=` and non-default spawn pose arguments for Gazebo launches."""
+    world_path = (world or '').strip()
+    if world_path:
+        args.append(f'world:={os.path.abspath(os.path.expanduser(world_path))}')
+    if abs(x_pose) > 1e-6:
+        args.append(f'x_pose:={x_pose:.3f}')
+    if abs(y_pose) > 1e-6:
+        args.append(f'y_pose:={y_pose:.3f}')
+    if abs(z_pose - 0.01) > 1e-6:
+        args.append(f'z_pose:={z_pose:.3f}')
+
+
 @dataclass
 class NavigationOptions:
     """Configuration values passed to `ros2 launch kerfus_nav traverse.launch.py`."""
@@ -308,6 +407,10 @@ class NavigationOptions:
     rviz: bool = True
     use_lidar_odom: bool = True
     lidar_odom_freq: float = 10.0
+    world: str = ''
+    x_pose: float = 0.0
+    y_pose: float = 0.0
+    z_pose: float = 0.01
     auto_patrol: bool = True
     loop_patrol: bool = True
     waypoint_spacing_m: float = 1.6
@@ -357,6 +460,9 @@ def build_traverse_launch_args(
 
     if opts.use_sim:
         args.append(f'headless:={_bool_str(opts.headless)}')
+        _append_sim_world_and_pose_args(
+            args, opts.world, opts.x_pose, opts.y_pose, opts.z_pose
+        )
     else:
         args.append(f'use_lidar_odom:={_bool_str(opts.use_lidar_odom)}')
         args.append(f'lidar_odom_freq:={opts.lidar_odom_freq:.1f}')
@@ -421,6 +527,9 @@ class MappingOptions:
     auto_explore: bool = True
     auto_save: bool = True
     world: str = ''
+    x_pose: float = 0.0
+    y_pose: float = 0.0
+    z_pose: float = 0.01
     ros_setup: str = field(default_factory=find_default_ros_setup)
     ws_setup: str = field(default_factory=find_default_ws_setup)
 
@@ -468,9 +577,9 @@ def build_mapping_launch_args(
 
     if opts.use_sim:
         args.append(f'headless:={_bool_str(opts.headless)}')
-        world_path = opts.world.strip()
-        if world_path:
-            args.append(f'world:={os.path.abspath(os.path.expanduser(world_path))}')
+        _append_sim_world_and_pose_args(
+            args, opts.world, opts.x_pose, opts.y_pose, opts.z_pose
+        )
     else:
         args.append(f'use_lidar_odom:={_bool_str(opts.use_lidar_odom)}')
         args.append(f'lidar_odom_freq:={opts.lidar_odom_freq:.1f}')
@@ -1142,6 +1251,9 @@ class CreateMapFrame(tk.Frame):
         self.auto_explore_var = tk.BooleanVar(value=True)
         self.auto_save_var = tk.BooleanVar(value=True)
         self.world_var = tk.StringVar(value='')
+        self.x_pose_var = tk.StringVar(value='0.0')
+        self.y_pose_var = tk.StringVar(value='0.0')
+        self.z_pose_var = tk.StringVar(value='0.01')
         self.ros_setup_var = tk.StringVar(value=find_default_ros_setup())
         self.ws_setup_var = tk.StringVar(value=find_default_ws_setup())
         self.cmd_preview_var = tk.StringVar(value='')
@@ -1157,6 +1269,9 @@ class CreateMapFrame(tk.Frame):
             self.auto_explore_var,
             self.auto_save_var,
             self.world_var,
+            self.x_pose_var,
+            self.y_pose_var,
+            self.z_pose_var,
             self.ros_setup_var,
             self.ws_setup_var,
         ):
@@ -1299,6 +1414,48 @@ class CreateMapFrame(tk.Frame):
             cursor='hand2',
         )
         self.world_browse_btn.pack(side=tk.LEFT, padx=(6, 0))
+
+        spawn_row = tk.Frame(env_card, bg=BG_PANEL)
+        spawn_row.pack(fill=tk.X, pady=(4, 0))
+        tk.Label(spawn_row, text='Spawn X/Y/Z (m):', bg=BG_PANEL, fg=FG_MUTED).pack(
+            side=tk.LEFT, padx=(0, 6)
+        )
+        self.x_pose_entry = tk.Entry(
+            spawn_row,
+            textvariable=self.x_pose_var,
+            width=6,
+            bg=BG_INPUT,
+            fg=FG_TEXT,
+            insertbackground=FG_TEXT,
+            relief=tk.FLAT,
+            highlightthickness=1,
+            highlightbackground=BORDER,
+        )
+        self.x_pose_entry.pack(side=tk.LEFT, padx=(0, 4), ipady=1)
+        self.y_pose_entry = tk.Entry(
+            spawn_row,
+            textvariable=self.y_pose_var,
+            width=6,
+            bg=BG_INPUT,
+            fg=FG_TEXT,
+            insertbackground=FG_TEXT,
+            relief=tk.FLAT,
+            highlightthickness=1,
+            highlightbackground=BORDER,
+        )
+        self.y_pose_entry.pack(side=tk.LEFT, padx=(0, 4), ipady=1)
+        self.z_pose_entry = tk.Entry(
+            spawn_row,
+            textvariable=self.z_pose_var,
+            width=6,
+            bg=BG_INPUT,
+            fg=FG_TEXT,
+            insertbackground=FG_TEXT,
+            relief=tk.FLAT,
+            highlightthickness=1,
+            highlightbackground=BORDER,
+        )
+        self.z_pose_entry.pack(side=tk.LEFT, ipady=1)
 
         # Right card: Map Output & Exploration Mode
         out_card = tk.LabelFrame(
@@ -1625,16 +1782,22 @@ class CreateMapFrame(tk.Frame):
             self.output_dir_var.set(os.path.abspath(chosen))
 
     def _browse_world(self):
-        """Prompt the user to choose an optional Gazebo `.world` file."""
+        """Prompt the user to choose an optional Gazebo `.world` / `.sdf` / 3D mesh file."""
+        cur = self.world_var.get().strip()
         default_worlds = os.path.join(
             find_repo_root(), 'ros2_ws', 'src', 'kerfus_nav', 'worlds'
         )
-        initial = default_worlds if os.path.isdir(default_worlds) else os.getcwd()
+        if cur and os.path.isdir(os.path.dirname(os.path.abspath(os.path.expanduser(cur)))):
+            initial = os.path.dirname(os.path.abspath(os.path.expanduser(cur)))
+        elif os.path.isdir(default_worlds):
+            initial = default_worlds
+        else:
+            initial = os.getcwd()
         chosen = filedialog.askopenfilename(
             parent=self,
             initialdir=initial,
-            title='Select Gazebo World File',
-            filetypes=[('Gazebo World', '*.world *.sdf'), ('All Files', '*.*')],
+            title='Select Gazebo World or 3D Map File',
+            filetypes=WORLD_FILETYPES,
         )
         if chosen:
             self.world_var.set(os.path.abspath(chosen))
@@ -1653,6 +1816,18 @@ class CreateMapFrame(tk.Frame):
             lidar_freq = float(self.lidar_odom_freq_var.get())
         except ValueError:
             lidar_freq = 10.0
+        try:
+            x_pose = float(self.x_pose_var.get())
+        except ValueError:
+            x_pose = 0.0
+        try:
+            y_pose = float(self.y_pose_var.get())
+        except ValueError:
+            y_pose = 0.0
+        try:
+            z_pose = float(self.z_pose_var.get())
+        except ValueError:
+            z_pose = 0.01
 
         return MappingOptions(
             use_sim=bool(self.use_sim_var.get()),
@@ -1663,6 +1838,9 @@ class CreateMapFrame(tk.Frame):
             auto_explore=bool(self.auto_explore_var.get()),
             auto_save=bool(self.auto_save_var.get()),
             world=self.world_var.get().strip(),
+            x_pose=x_pose,
+            y_pose=y_pose,
+            z_pose=z_pose,
             ros_setup=self.ros_setup_var.get().strip(),
             ws_setup=self.ws_setup_var.get().strip(),
         )
@@ -1670,9 +1848,13 @@ class CreateMapFrame(tk.Frame):
     def _update_controls_and_preview(self):
         """Enable/disable dependent SLAM widgets and refresh the output path & command preview."""
         use_sim = bool(self.use_sim_var.get())
-        self.headless_cb.configure(state=tk.NORMAL if use_sim else tk.DISABLED)
-        self.world_entry.configure(state=tk.NORMAL if use_sim else tk.DISABLED)
-        self.world_browse_btn.configure(state=tk.NORMAL if use_sim else tk.DISABLED)
+        sim_state = tk.NORMAL if use_sim else tk.DISABLED
+        self.headless_cb.configure(state=sim_state)
+        self.world_entry.configure(state=sim_state)
+        self.world_browse_btn.configure(state=sim_state)
+        self.x_pose_entry.configure(state=sim_state)
+        self.y_pose_entry.configure(state=sim_state)
+        self.z_pose_entry.configure(state=sim_state)
 
         self.lidar_odom_cb.configure(state=tk.DISABLED if use_sim else tk.NORMAL)
         lidar_freq_state = (
@@ -1751,6 +1933,16 @@ class CreateMapFrame(tk.Frame):
             return
 
         opts = self.current_options()
+        if opts.use_sim and opts.world:
+            abs_world = os.path.abspath(os.path.expanduser(opts.world))
+            if not os.path.isfile(abs_world):
+                messagebox.showerror(
+                    'World File Not Found',
+                    f'Selected Gazebo world file does not exist:\n{abs_world}',
+                    parent=self,
+                )
+                return
+
         yaml_path = f'{prefix}.yaml'
         if opts.auto_explore and opts.auto_save and os.path.isfile(yaml_path):
             ans = messagebox.askyesno(
@@ -1885,6 +2077,9 @@ class CreateMapFrame(tk.Frame):
         info = inspect_map_yaml(yaml_path)
         if info is None:
             return False
+        opts = self.current_options()
+        if opts.use_sim:
+            save_map_world_meta(info.yaml_path, opts.world, opts.x_pose, opts.y_pose, opts.z_pose)
         self.saved_map_info = info
         self._saved_yaml_in_session = info.yaml_path
         self.use_map_btn.configure(state=tk.NORMAL)
@@ -3292,6 +3487,10 @@ class NavigationFrame(tk.Frame):
         self.rviz_var = tk.BooleanVar(value=True)
         self.use_lidar_odom_var = tk.BooleanVar(value=True)
         self.lidar_odom_freq_var = tk.StringVar(value='10.0')
+        self.world_var = tk.StringVar(value='')
+        self.x_pose_var = tk.StringVar(value='0.0')
+        self.y_pose_var = tk.StringVar(value='0.0')
+        self.z_pose_var = tk.StringVar(value='0.01')
         self.auto_patrol_var = tk.BooleanVar(value=True)
         self.loop_patrol_var = tk.BooleanVar(value=True)
         self.waypoint_spacing_var = tk.StringVar(value='1.6')
@@ -3318,6 +3517,10 @@ class NavigationFrame(tk.Frame):
             self.rviz_var,
             self.use_lidar_odom_var,
             self.lidar_odom_freq_var,
+            self.world_var,
+            self.x_pose_var,
+            self.y_pose_var,
+            self.z_pose_var,
             self.auto_patrol_var,
             self.loop_patrol_var,
             self.waypoint_spacing_var,
@@ -3457,6 +3660,79 @@ class NavigationFrame(tk.Frame):
             highlightbackground=BORDER,
         )
         self.lidar_freq_entry.pack(side=tk.LEFT, ipady=1)
+
+        world_row = tk.Frame(env_card, bg=BG_PANEL)
+        world_row.pack(fill=tk.X, pady=(4, 0))
+        tk.Label(world_row, text='World (blank=default):', bg=BG_PANEL, fg=FG_MUTED).pack(
+            side=tk.LEFT, padx=(0, 6)
+        )
+        self.world_entry = tk.Entry(
+            world_row,
+            textvariable=self.world_var,
+            bg=BG_INPUT,
+            fg=FG_TEXT,
+            insertbackground=FG_TEXT,
+            relief=tk.FLAT,
+            highlightthickness=1,
+            highlightbackground=BORDER,
+        )
+        self.world_entry.pack(side=tk.LEFT, fill=tk.X, expand=True, ipady=1)
+        self.world_browse_btn = tk.Button(
+            world_row,
+            text='Browse…',
+            command=self._browse_world,
+            bg=BG_HOVER,
+            fg=FG_TEXT,
+            activebackground=ACCENT,
+            activeforeground='#ffffff',
+            relief=tk.FLAT,
+            padx=8,
+            pady=2,
+            cursor='hand2',
+        )
+        self.world_browse_btn.pack(side=tk.LEFT, padx=(6, 0))
+
+        spawn_row = tk.Frame(env_card, bg=BG_PANEL)
+        spawn_row.pack(fill=tk.X, pady=(4, 0))
+        tk.Label(spawn_row, text='Spawn X/Y/Z (m):', bg=BG_PANEL, fg=FG_MUTED).pack(
+            side=tk.LEFT, padx=(0, 6)
+        )
+        self.x_pose_entry = tk.Entry(
+            spawn_row,
+            textvariable=self.x_pose_var,
+            width=6,
+            bg=BG_INPUT,
+            fg=FG_TEXT,
+            insertbackground=FG_TEXT,
+            relief=tk.FLAT,
+            highlightthickness=1,
+            highlightbackground=BORDER,
+        )
+        self.x_pose_entry.pack(side=tk.LEFT, padx=(0, 4), ipady=1)
+        self.y_pose_entry = tk.Entry(
+            spawn_row,
+            textvariable=self.y_pose_var,
+            width=6,
+            bg=BG_INPUT,
+            fg=FG_TEXT,
+            insertbackground=FG_TEXT,
+            relief=tk.FLAT,
+            highlightthickness=1,
+            highlightbackground=BORDER,
+        )
+        self.y_pose_entry.pack(side=tk.LEFT, padx=(0, 4), ipady=1)
+        self.z_pose_entry = tk.Entry(
+            spawn_row,
+            textvariable=self.z_pose_var,
+            width=6,
+            bg=BG_INPUT,
+            fg=FG_TEXT,
+            insertbackground=FG_TEXT,
+            relief=tk.FLAT,
+            highlightthickness=1,
+            highlightbackground=BORDER,
+        )
+        self.z_pose_entry.pack(side=tk.LEFT, ipady=1)
 
         # Right card: Patrol & Voice
         nav_card = tk.LabelFrame(
@@ -3873,6 +4149,27 @@ class NavigationFrame(tk.Frame):
             cursor='hand2',
         )
 
+    def _browse_world(self):
+        """Prompt the user to choose an optional Gazebo `.world` / `.sdf` / 3D mesh file."""
+        cur = self.world_var.get().strip()
+        default_worlds = os.path.join(
+            find_repo_root(), 'ros2_ws', 'src', 'kerfus_nav', 'worlds'
+        )
+        if cur and os.path.isdir(os.path.dirname(os.path.abspath(os.path.expanduser(cur)))):
+            initial = os.path.dirname(os.path.abspath(os.path.expanduser(cur)))
+        elif os.path.isdir(default_worlds):
+            initial = default_worlds
+        else:
+            initial = os.getcwd()
+        chosen = filedialog.askopenfilename(
+            parent=self,
+            initialdir=initial,
+            title='Select Gazebo World or 3D Map File',
+            filetypes=WORLD_FILETYPES,
+        )
+        if chosen:
+            self.world_var.set(os.path.abspath(chosen))
+
     def load_map(self, map_info: SavedMapInfo):
         """Bind `map_info` to this screen, reload latest `.zones.yaml`, and refresh buttons/preview."""
         self.map_info = map_info
@@ -3880,6 +4177,13 @@ class NavigationFrame(tk.Frame):
         if os.path.isfile(map_info.zones_path):
             map_info.zones = load_zones(map_info.zones_path)
             map_info.has_zones_file = True
+
+        # Restore linked Gazebo world & spawn pose saved alongside this map (if any)
+        world_meta = load_map_world_meta(map_info.yaml_path)
+        self.world_var.set(world_meta['world'])
+        self.x_pose_var.set(f'{world_meta["x_pose"]:g}')
+        self.y_pose_var.set(f'{world_meta["y_pose"]:g}')
+        self.z_pose_var.set(f'{world_meta["z_pose"]:g}')
 
         self.summary_title.configure(text=f'Selected Map: {map_info.name}  ({map_info.world_size_str})')
         if map_info.has_areas:
@@ -3943,6 +4247,18 @@ class NavigationFrame(tk.Frame):
             lidar_freq = float(self.lidar_odom_freq_var.get())
         except ValueError:
             lidar_freq = 10.0
+        try:
+            x_pose = float(self.x_pose_var.get())
+        except ValueError:
+            x_pose = 0.0
+        try:
+            y_pose = float(self.y_pose_var.get())
+        except ValueError:
+            y_pose = 0.0
+        try:
+            z_pose = float(self.z_pose_var.get())
+        except ValueError:
+            z_pose = 0.01
 
         return NavigationOptions(
             use_sim=bool(self.use_sim_var.get()),
@@ -3950,6 +4266,10 @@ class NavigationFrame(tk.Frame):
             rviz=bool(self.rviz_var.get()),
             use_lidar_odom=bool(self.use_lidar_odom_var.get()),
             lidar_odom_freq=lidar_freq,
+            world=self.world_var.get().strip(),
+            x_pose=x_pose,
+            y_pose=y_pose,
+            z_pose=z_pose,
             auto_patrol=bool(self.auto_patrol_var.get()),
             loop_patrol=bool(self.loop_patrol_var.get()),
             waypoint_spacing_m=spacing,
@@ -3969,7 +4289,13 @@ class NavigationFrame(tk.Frame):
     def _update_controls_and_preview(self):
         """Enable/disable dependent option widgets and refresh the shell command preview."""
         use_sim = bool(self.use_sim_var.get())
-        self.headless_cb.configure(state=tk.NORMAL if use_sim else tk.DISABLED)
+        sim_state = tk.NORMAL if use_sim else tk.DISABLED
+        self.headless_cb.configure(state=sim_state)
+        self.world_entry.configure(state=sim_state)
+        self.world_browse_btn.configure(state=sim_state)
+        self.x_pose_entry.configure(state=sim_state)
+        self.y_pose_entry.configure(state=sim_state)
+        self.z_pose_entry.configure(state=sim_state)
         self.lidar_odom_cb.configure(state=tk.DISABLED if use_sim else tk.NORMAL)
         lidar_freq_state = (
             tk.NORMAL if (not use_sim and self.use_lidar_odom_var.get()) else tk.DISABLED
@@ -4041,6 +4367,20 @@ class NavigationFrame(tk.Frame):
             return
 
         opts = self.current_options()
+        if opts.use_sim and opts.world:
+            abs_world = os.path.abspath(os.path.expanduser(opts.world))
+            if not os.path.isfile(abs_world):
+                messagebox.showerror(
+                    'World File Not Found',
+                    f'Selected Gazebo world file does not exist:\n{abs_world}',
+                    parent=self,
+                )
+                return
+        if opts.use_sim:
+            save_map_world_meta(
+                self.map_info.yaml_path, opts.world, opts.x_pose, opts.y_pose, opts.z_pose
+            )
+
         launch_args = build_traverse_launch_args(
             self.map_info.yaml_path,
             self.map_info.zones_path if self.map_info.has_zones_file else '',
